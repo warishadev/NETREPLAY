@@ -1,0 +1,290 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "Generated from backend/app/schemas by scripts/export_schemas.py. Do not edit by hand.",
+  "title": "NETREPLAY scenario",
+  "version": "1.0",
+  "$defs": {
+    "IperfTraffic": {
+      "additionalProperties": false,
+      "properties": {
+        "client": {
+          "description": "Node name, [a-z0-9_-]{1,8}",
+          "pattern": "^[a-z0-9_-]{1,8}$",
+          "title": "Client",
+          "type": "string"
+        },
+        "server": {
+          "description": "Node name, [a-z0-9_-]{1,8}",
+          "pattern": "^[a-z0-9_-]{1,8}$",
+          "title": "Server",
+          "type": "string"
+        },
+        "interval_s": {
+          "default": 1.0,
+          "maximum": 2.0,
+          "minimum": 0.5,
+          "title": "Interval S",
+          "type": "number"
+        }
+      },
+      "required": [
+        "client",
+        "server"
+      ],
+      "title": "IperfTraffic",
+      "type": "object"
+    },
+    "LinkFailureScenario": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "default": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Description"
+        },
+        "duration_s": {
+          "default": 30.0,
+          "maximum": 120,
+          "minimum": 10,
+          "title": "Duration S",
+          "type": "number"
+        },
+        "traffic": {
+          "$ref": "#/$defs/Traffic"
+        },
+        "type": {
+          "const": "link_failure",
+          "title": "Type",
+          "type": "string"
+        },
+        "target_link": {
+          "description": "Link id, [a-z0-9_-]{1,17}",
+          "pattern": "^[a-z0-9_-]{1,17}$",
+          "title": "Target Link",
+          "type": "string"
+        },
+        "failure_at_s": {
+          "default": 10.0,
+          "minimum": 5.0,
+          "title": "Failure At S",
+          "type": "number"
+        },
+        "failover_delay_s": {
+          "default": 2.0,
+          "maximum": 30,
+          "minimum": 0,
+          "title": "Failover Delay S",
+          "type": "number"
+        },
+        "backup_routes": {
+          "items": {
+            "$ref": "#/$defs/RouterRoute"
+          },
+          "maxItems": 16,
+          "minItems": 1,
+          "title": "Backup Routes",
+          "type": "array"
+        },
+        "restore_link_at_s": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Bring the link back up at this time; omit to keep it down",
+          "title": "Restore Link At S"
+        }
+      },
+      "required": [
+        "name",
+        "traffic",
+        "type",
+        "target_link",
+        "backup_routes"
+      ],
+      "title": "LinkFailureScenario",
+      "type": "object"
+    },
+    "PingTraffic": {
+      "additionalProperties": false,
+      "properties": {
+        "src": {
+          "description": "Node name, [a-z0-9_-]{1,8}",
+          "pattern": "^[a-z0-9_-]{1,8}$",
+          "title": "Src",
+          "type": "string"
+        },
+        "dst": {
+          "description": "Node name, [a-z0-9_-]{1,8}",
+          "pattern": "^[a-z0-9_-]{1,8}$",
+          "title": "Dst",
+          "type": "string"
+        },
+        "interval_s": {
+          "default": 0.2,
+          "maximum": 1.0,
+          "minimum": 0.2,
+          "title": "Interval S",
+          "type": "number"
+        }
+      },
+      "required": [
+        "src",
+        "dst"
+      ],
+      "title": "PingTraffic",
+      "type": "object"
+    },
+    "RouteChangeScenario": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "default": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Description"
+        },
+        "duration_s": {
+          "default": 30.0,
+          "maximum": 120,
+          "minimum": 10,
+          "title": "Duration S",
+          "type": "number"
+        },
+        "traffic": {
+          "$ref": "#/$defs/Traffic"
+        },
+        "type": {
+          "const": "route_change",
+          "title": "Type",
+          "type": "string"
+        },
+        "change_at_s": {
+          "default": 10.0,
+          "minimum": 5.0,
+          "title": "Change At S",
+          "type": "number"
+        },
+        "route_changes": {
+          "items": {
+            "$ref": "#/$defs/RouterRoute"
+          },
+          "maxItems": 16,
+          "minItems": 1,
+          "title": "Route Changes",
+          "type": "array"
+        }
+      },
+      "required": [
+        "name",
+        "traffic",
+        "type",
+        "route_changes"
+      ],
+      "title": "RouteChangeScenario",
+      "type": "object"
+    },
+    "RouterRoute": {
+      "additionalProperties": false,
+      "description": "A route change applied to a specific router (scenarios, events).",
+      "properties": {
+        "destination": {
+          "description": "IPv4 network, e.g. 10.0.2.0/24",
+          "title": "Destination",
+          "type": "string"
+        },
+        "next_hop": {
+          "description": "IPv4 address, e.g. 10.0.12.2",
+          "title": "Next Hop",
+          "type": "string"
+        },
+        "router": {
+          "description": "Node name, [a-z0-9_-]{1,8}",
+          "pattern": "^[a-z0-9_-]{1,8}$",
+          "title": "Router",
+          "type": "string"
+        }
+      },
+      "required": [
+        "destination",
+        "next_hop",
+        "router"
+      ],
+      "title": "RouterRoute",
+      "type": "object"
+    },
+    "Traffic": {
+      "additionalProperties": false,
+      "properties": {
+        "ping": {
+          "$ref": "#/$defs/PingTraffic"
+        },
+        "iperf": {
+          "$ref": "#/$defs/IperfTraffic"
+        }
+      },
+      "required": [
+        "ping",
+        "iperf"
+      ],
+      "title": "Traffic",
+      "type": "object"
+    }
+  },
+  "discriminator": {
+    "mapping": {
+      "link_failure": "#/$defs/LinkFailureScenario",
+      "route_change": "#/$defs/RouteChangeScenario"
+    },
+    "propertyName": "type"
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/LinkFailureScenario"
+    },
+    {
+      "$ref": "#/$defs/RouteChangeScenario"
+    }
+  ]
+}

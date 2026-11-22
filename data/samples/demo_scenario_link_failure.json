@@ -1,0 +1,18 @@
+{
+  "schema_version": "1.0",
+  "name": "r1-r2 link failure",
+  "description": "Primary link r1-r2 fails at 10 s; after a 2 s failover delay the backup path via r3 is installed on r1 (forward) and r2 (return).",
+  "type": "link_failure",
+  "duration_s": 30,
+  "traffic": {
+    "ping": { "src": "h1", "dst": "h2", "interval_s": 0.2 },
+    "iperf": { "client": "h3", "server": "h4", "interval_s": 1.0 }
+  },
+  "target_link": "r1-r2",
+  "failure_at_s": 10,
+  "failover_delay_s": 2,
+  "backup_routes": [
+    { "router": "r1", "destination": "10.0.2.0/24", "next_hop": "10.0.13.2" },
+    { "router": "r2", "destination": "10.0.1.0/24", "next_hop": "10.0.23.1" }
+  ]
+}

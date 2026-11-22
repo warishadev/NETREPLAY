@@ -1,0 +1,60 @@
+{
+  "schema_version": "1.0",
+  "name": "demo-9node",
+  "description": "Demo routed topology: h1,h3 - s1 - r1 and h2,h4 - s2 - r2. Primary path r1-r2, backup path r1-r3-r2.",
+  "nodes": [
+    { "id": "h1", "type": "host", "interfaces": [{ "name": "h1-eth0", "ip": "10.0.1.1/24" }], "default_gateway": "10.0.1.254" },
+    { "id": "h3", "type": "host", "interfaces": [{ "name": "h3-eth0", "ip": "10.0.1.3/24" }], "default_gateway": "10.0.1.254" },
+    { "id": "h2", "type": "host", "interfaces": [{ "name": "h2-eth0", "ip": "10.0.2.2/24" }], "default_gateway": "10.0.2.254" },
+    { "id": "h4", "type": "host", "interfaces": [{ "name": "h4-eth0", "ip": "10.0.2.4/24" }], "default_gateway": "10.0.2.254" },
+    { "id": "s1", "type": "switch" },
+    { "id": "s2", "type": "switch" },
+    {
+      "id": "r1",
+      "type": "router",
+      "interfaces": [
+        { "name": "r1-eth0", "ip": "10.0.1.254/24" },
+        { "name": "r1-eth1", "ip": "10.0.12.1/30" },
+        { "name": "r1-eth2", "ip": "10.0.13.1/30" }
+      ],
+      "routes": [
+        { "destination": "10.0.2.0/24", "next_hop": "10.0.12.2" }
+      ]
+    },
+    {
+      "id": "r2",
+      "type": "router",
+      "interfaces": [
+        { "name": "r2-eth0", "ip": "10.0.2.254/24" },
+        { "name": "r2-eth1", "ip": "10.0.12.2/30" },
+        { "name": "r2-eth2", "ip": "10.0.23.2/30" }
+      ],
+      "routes": [
+        { "destination": "10.0.1.0/24", "next_hop": "10.0.12.1" }
+      ]
+    },
+    {
+      "id": "r3",
+      "type": "router",
+      "interfaces": [
+        { "name": "r3-eth0", "ip": "10.0.13.2/30" },
+        { "name": "r3-eth1", "ip": "10.0.23.1/30" }
+      ],
+      "routes": [
+        { "destination": "10.0.1.0/24", "next_hop": "10.0.13.1" },
+        { "destination": "10.0.2.0/24", "next_hop": "10.0.23.2" }
+      ]
+    }
+  ],
+  "links": [
+    { "id": "h1-s1", "node_a": "h1", "intf_a": "h1-eth0", "node_b": "s1", "bandwidth_mbps": 100 },
+    { "id": "h3-s1", "node_a": "h3", "intf_a": "h3-eth0", "node_b": "s1", "bandwidth_mbps": 100 },
+    { "id": "s1-r1", "node_a": "s1", "node_b": "r1", "intf_b": "r1-eth0", "bandwidth_mbps": 100 },
+    { "id": "h2-s2", "node_a": "h2", "intf_a": "h2-eth0", "node_b": "s2", "bandwidth_mbps": 100 },
+    { "id": "h4-s2", "node_a": "h4", "intf_a": "h4-eth0", "node_b": "s2", "bandwidth_mbps": 100 },
+    { "id": "s2-r2", "node_a": "s2", "node_b": "r2", "intf_b": "r2-eth0", "bandwidth_mbps": 100 },
+    { "id": "r1-r2", "node_a": "r1", "intf_a": "r1-eth1", "node_b": "r2", "intf_b": "r2-eth1", "bandwidth_mbps": 10, "delay_ms": 5 },
+    { "id": "r1-r3", "node_a": "r1", "intf_a": "r1-eth2", "node_b": "r3", "intf_b": "r3-eth0", "bandwidth_mbps": 10, "delay_ms": 10 },
+    { "id": "r3-r2", "node_a": "r3", "intf_a": "r3-eth1", "node_b": "r2", "intf_b": "r2-eth2", "bandwidth_mbps": 10, "delay_ms": 10 }
+  ]
+}

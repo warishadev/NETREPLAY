@@ -1,0 +1,430 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "Generated from backend/app/schemas by scripts/export_schemas.py. Do not edit by hand.",
+  "title": "NETREPLAY run results",
+  "version": "1.0",
+  "$defs": {
+    "Event": {
+      "additionalProperties": false,
+      "properties": {
+        "t": {
+          "description": "Seconds from run start (t0)",
+          "minimum": 0,
+          "title": "T",
+          "type": "number"
+        },
+        "type": {
+          "enum": [
+            "run_start",
+            "link_down",
+            "link_up",
+            "route_switch",
+            "recovery_detected",
+            "run_end"
+          ],
+          "title": "Type",
+          "type": "string"
+        },
+        "details": {
+          "additionalProperties": true,
+          "title": "Details",
+          "type": "object"
+        }
+      },
+      "required": [
+        "t",
+        "type"
+      ],
+      "title": "Event",
+      "type": "object"
+    },
+    "Insight": {
+      "additionalProperties": false,
+      "properties": {
+        "t": {
+          "description": "Seconds from run start (t0)",
+          "minimum": 0,
+          "title": "T",
+          "type": "number"
+        },
+        "kind": {
+          "enum": [
+            "baseline",
+            "failure",
+            "route_switch",
+            "recovery",
+            "failed_recovery",
+            "incomplete",
+            "takeaway"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "text": {
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        },
+        "concept": {
+          "anyOf": [
+            {
+              "enum": [
+                "static_route",
+                "failover_delay",
+                "packet_loss",
+                "throughput_drop"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Concept"
+        }
+      },
+      "required": [
+        "t",
+        "kind",
+        "text"
+      ],
+      "title": "Insight",
+      "type": "object"
+    },
+    "Metric": {
+      "additionalProperties": false,
+      "properties": {
+        "t": {
+          "description": "Seconds from run start (t0)",
+          "minimum": 0,
+          "title": "T",
+          "type": "number"
+        },
+        "kind": {
+          "enum": [
+            "ping",
+            "interval"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "latency_ms": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Latency Ms"
+        },
+        "throughput_mbps": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Throughput Mbps"
+        },
+        "packet_loss_pct": {
+          "anyOf": [
+            {
+              "maximum": 100,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Packet Loss Pct"
+        }
+      },
+      "required": [
+        "t",
+        "kind"
+      ],
+      "title": "Metric",
+      "type": "object"
+    },
+    "RawOutput": {
+      "additionalProperties": false,
+      "properties": {
+        "ping": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ping"
+        },
+        "iperf": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Iperf"
+        }
+      },
+      "title": "RawOutput",
+      "type": "object"
+    },
+    "Summary": {
+      "additionalProperties": false,
+      "properties": {
+        "baseline_throughput_mbps": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Baseline Throughput Mbps"
+        },
+        "avg_latency_ms": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Avg Latency Ms"
+        },
+        "max_latency_ms": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Latency Ms"
+        },
+        "avg_throughput_mbps": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Avg Throughput Mbps"
+        },
+        "packet_loss_pct": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Packet Loss Pct"
+        },
+        "pings_sent": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Pings Sent"
+        },
+        "pings_lost": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Pings Lost"
+        },
+        "route_switch_delay_s": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "first route_switch − link_down",
+          "title": "Route Switch Delay S"
+        },
+        "recovery_time_s": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "recovery_detected − link_down",
+          "title": "Recovery Time S"
+        },
+        "throughput_recovery_time_s": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "start of the first two consecutive 1 s intervals at ≥80% of baseline, − link_down",
+          "title": "Throughput Recovery Time S"
+        }
+      },
+      "title": "Summary",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "1.0",
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "run_id": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Set by the backend once saved",
+      "title": "Run Id"
+    },
+    "status": {
+      "enum": [
+        "pending",
+        "running",
+        "completed",
+        "failed",
+        "cancelled",
+        "timeout"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "outcome": {
+      "anyOf": [
+        {
+          "enum": [
+            "recovered",
+            "not_recovered",
+            "incomplete"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Set by the metrics processor; null until processed",
+      "title": "Outcome"
+    },
+    "duration_s": {
+      "exclusiveMinimum": 0,
+      "title": "Duration S",
+      "type": "number"
+    },
+    "events": {
+      "items": {
+        "$ref": "#/$defs/Event"
+      },
+      "title": "Events",
+      "type": "array"
+    },
+    "metrics": {
+      "items": {
+        "$ref": "#/$defs/Metric"
+      },
+      "title": "Metrics",
+      "type": "array"
+    },
+    "summary": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Summary"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "insights": {
+      "items": {
+        "$ref": "#/$defs/Insight"
+      },
+      "title": "Insights",
+      "type": "array"
+    },
+    "raw": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/RawOutput"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "status",
+    "duration_s"
+  ],
+  "type": "object"
+}

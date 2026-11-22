@@ -42,10 +42,15 @@ class Run(Base):
     )
     topology_snapshot: Mapped[dict] = mapped_column(JSON, nullable=False)
     scenario_snapshot: Mapped[dict] = mapped_column(JSON, nullable=False)
+    # pending | running | completed | failed | cancelled | timeout
     status: Mapped[str] = mapped_column(String(20), default="pending")
     started_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     completed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    # {"outcome": ..., "stats": {...Summary...}, "insights": [...]}
     summary: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    # NEW (schema v1): raw tool output kept with every run, per the plan.
+    raw_ping: Mapped[str | None] = mapped_column(Text, nullable=True)
+    raw_iperf: Mapped[str | None] = mapped_column(Text, nullable=True)
 
 
 class Event(Base):
@@ -53,7 +58,7 @@ class Event(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     run_id: Mapped[int] = mapped_column(ForeignKey("runs.id"), nullable=False)
-    timestamp: Mapped[float] = mapped_column(Float)
+    timestamp: Mapped[float] = mapped_column(Float)  # seconds from t0
     event_type: Mapped[str] = mapped_column(String(50), nullable=False)
     details: Mapped[dict | None] = mapped_column(JSON, nullable=True)
 
@@ -63,7 +68,9 @@ class Metric(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     run_id: Mapped[int] = mapped_column(ForeignKey("runs.id"), nullable=False)
-    timestamp: Mapped[float] = mapped_column(Float)
-    latency: Mapped[float | None] = mapped_column(Float, nullable=True)
-    throughput: Mapped[float | None] = mapped_column(Float, nullable=True)
-    packet_loss: Mapped[float | None] = mapped_column(Float, nullable=True)
+    timestamp: Mapped[float] = mapped_column(Float)  # seconds from t0
+    # NEW (schema v1): "ping" = one probe, "interval" = 1 s aggregate.
+    kind: Mapped[str] = mapped_column(String(10), nullable=False, default="interval")
+    latency: Mapped[float | None] = mapped_column(Float, nullable=True)  # ms
+    throughput: Mapped[float | None] = mapped_column(Float, nullable=True)  # Mbit/s
+    packet_loss: Mapped[float | None] = mapped_column(Float, nullable=True)  # percent
