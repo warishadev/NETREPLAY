@@ -1,6 +1,6 @@
 # NETREPLAY JSON contracts — schema v1 (DRAFT for review)
 
-Status: **v1 — decisions settled** (see the end of this file). Becomes FROZEN once A and C confirm on day 5.
+Status: **FROZEN v1** — agreed by A, B and C. Changes go through B and are announced to all three.
 After the freeze, changes go through B and are announced to all three.
 
 | Contract | JSON Schema | Pydantic model | Sample |
