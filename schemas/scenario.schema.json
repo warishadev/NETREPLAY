@@ -84,7 +84,7 @@
         },
         "failure_at_s": {
           "default": 10.0,
-          "minimum": 5.0,
+          "minimum": 8.0,
           "title": "Failure At S",
           "type": "number"
         },
@@ -202,7 +202,7 @@
         },
         "change_at_s": {
           "default": 10.0,
-          "minimum": 5.0,
+          "minimum": 8.0,
           "title": "Change At S",
           "type": "number"
         },

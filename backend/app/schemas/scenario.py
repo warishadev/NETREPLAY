@@ -19,7 +19,7 @@ from pydantic import Field, model_validator
 from app.schemas.common import SCHEMA_VERSION, LinkId, NodeId, RouterRoute, StrictModel
 
 # Baseline needs the 2 s warm-up plus a few seconds of measurement.
-MIN_BASELINE_S = 5.0
+MIN_BASELINE_S = 8.0
 
 
 class PingTraffic(StrictModel):

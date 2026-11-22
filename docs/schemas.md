@@ -1,6 +1,6 @@
 # NETREPLAY JSON contracts — schema v1 (DRAFT for review)
 
-Status: **draft** — review with A and C on week 1 days 3–4, then freeze on day 5.
+Status: **v1 — decisions settled** (see the end of this file). Becomes FROZEN once A and C confirm on day 5.
 After the freeze, changes go through B and are announced to all three.
 
 | Contract | JSON Schema | Pydantic model | Sample |
@@ -51,8 +51,8 @@ Ping and iperf must use **separate host pairs**.
 
 | `type` | Fields |
 |---|---|
-| `link_failure` (MVP) | `target_link`, `failure_at_s` (≥5, default 10), `failover_delay_s` (default 2), `backup_routes[] {router, destination, next_hop}`, optional `restore_link_at_s` |
-| `route_change` | `change_at_s` (≥5, default 10), `route_changes[] {router, destination, next_hop}` |
+| `link_failure` (MVP) | `target_link`, `failure_at_s` (≥8, default 10), `failover_delay_s` (default 2), `backup_routes[] {router, destination, next_hop}`, optional `restore_link_at_s` |
+| `route_change` | `change_at_s` (≥8, default 10), `route_changes[] {router, destination, next_hop}` |
 | `congestion` | *stretch — to be added as v1.1 (new type, non-breaking)* |
 
 A route switch must happen before the run ends. When a scenario is saved
@@ -76,7 +76,7 @@ raw      {ping, iperf}   (raw tool output text)
 
 **Event types:** `run_start`, `link_down` / `link_up` (`details.link`),
 `route_switch` (`details.router`, `.destination`, `.next_hop`, one event per
-router), `recovery_detected`, `run_end`.
+router), `recovery_detected`, `congestion_start` / `congestion_end` (reserved for the stretch goal), `run_end`.
 
 **Metric rows** (same as the `metrics` table):
 - `kind: "ping"` — one per probe (every 0.2 s). `latency_ms` = RTT or `null` if lost; `packet_loss_pct` is 0 or 100.
@@ -104,9 +104,20 @@ B's processor → interval rows, `summary`, `outcome`, `insights`. C reads every
 - `runs.raw_ping`, `runs.raw_iperf` — new text columns (v1).
 - `metrics.kind` — new column (v1). DB columns `latency`/`throughput`/`packet_loss` are in ms / Mbit/s / %.
 
-## Questions for the review
+## Review decisions (v1)
 
-1. A: is `failure_at_s ≥ 5` enough warm-up + baseline on the VM, or should the minimum be 8?
-2. A: will the runner emit both `route_switch` events with the same `t`, or r1 then r2 a few ms apart? (Both are valid.)
-3. C: is the single `metrics` list easy to chart, or would you prefer the API to return separate `ping`/`interval` arrays? (The API can reshape without changing this file format.)
-4. All: anything missing for congestion before we freeze?
+1. **Minimum time before the failure: 8 s** (was 5). The plan's baseline ignores a 2 s
+   warm-up and averages up to `link_down` ("about 8 s" with the failure at 10 s). With 5 s,
+   the baseline would be only 3 one-second iperf intervals, so one noisy second shifts the
+   80% recovery threshold a lot. 8 s keeps at least 6 intervals. Default stays 10 s.
+2. **Route switch timing: each router gets its own `route_switch` event, stamped with the
+   real time its route was installed** (r1 first, then r2; a few ms apart is expected).
+   Don't round them to the same value; the processor uses the first one for
+   `route_switch_delay_s` and the replay shows both. No schema change.
+3. **Metrics stay one list in the file and the DB.** The API will offer
+   `GET /runs/{id}/metrics?kind=interval|ping`, so C can ask for just the chart rows.
+   Until the API exists, C filters the sample: `metrics.filter(m => m.kind === "interval")`.
+   No schema change.
+4. **Congestion:** event types `congestion_start` / `congestion_end` are reserved in results v1
+   now, so the results format never has to change. The `congestion` scenario type will be added
+   as v1.1 only if the stretch goal starts; adding a new type doesn't break existing files.

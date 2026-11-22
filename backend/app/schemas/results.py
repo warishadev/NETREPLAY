@@ -28,6 +28,8 @@ EventType = Literal[
     "link_up",
     "route_switch",
     "recovery_detected",
+    "congestion_start",
+    "congestion_end",
     "run_end",
 ]
 RunStatus = Literal["pending", "running", "completed", "failed", "cancelled", "timeout"]

@@ -20,6 +20,8 @@
             "link_up",
             "route_switch",
             "recovery_detected",
+            "congestion_start",
+            "congestion_end",
             "run_end"
           ],
           "title": "Type",
