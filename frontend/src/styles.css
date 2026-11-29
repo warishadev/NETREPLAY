@@ -139,3 +139,29 @@ td.num { font-variant-numeric: tabular-nums; }
 .scenario-steps li { margin: 3px 0; }
 button.primary { font: inherit; background: var(--accent); color: #fff; border: none; border-radius: 6px; padding: 7px 14px; cursor: pointer; }
 button.primary:disabled { background: #a9b5d6; cursor: not-allowed; }
+
+/* Replay and live runs */
+.replay { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; background: var(--panel);
+  border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; }
+.replay input[type=range] { flex: 1; min-width: 180px; }
+.replay-time { color: var(--muted); font-size: 14px; min-width: 120px; }
+.replay-speed select { font: inherit; padding: 2px 6px; }
+button.secondary { font: inherit; background: var(--panel); color: var(--text); border: 1px solid var(--line);
+  border-radius: 6px; padding: 7px 14px; cursor: pointer; }
+button.secondary:disabled { color: #a0a6b1; cursor: not-allowed; }
+button.small { font-size: 13px; padding: 3px 10px; }
+.replay-now { margin-top: 10px; border-left-width: 6px; }
+.insight.is-current { box-shadow: 0 0 0 2px #c9d7f7; }
+.replay-grid h2 small { font-weight: 400; font-size: 14px; margin-left: 6px; }
+.topo-wrap.is-compact { grid-template-columns: 1fr; }
+.legend-note { font-size: 13px; display: flex; align-items: center; gap: 6px; }
+.swatch { display: inline-block; width: 22px; height: 0; border-top: 3px solid; margin-left: 10px; }
+.swatch-down { border-top: 3px dashed var(--down); margin-left: 0; }
+.swatch-route { border-color: var(--accent); }
+.chart-cursor { stroke: #191919; stroke-width: 1.5; }
+.timeline-now { position: absolute; bottom: -12px; width: 2px; height: 22px; margin-left: -1px; background: #191919; }
+.timeline-dot.is-future { opacity: 0.25; }
+.timeline-list li.is-future { opacity: 0.4; }
+.run-progress { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 18px; }
+.run-progress .bar { height: 8px; background: #eceef2; border-radius: 4px; overflow: hidden; margin: 8px 0; }
+.run-progress .bar div { height: 100%; background: var(--accent); border-radius: 4px; transition: width 0.25s linear; }

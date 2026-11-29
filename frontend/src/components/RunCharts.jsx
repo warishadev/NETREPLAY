@@ -5,7 +5,8 @@ const MARKER_TYPES = ["link_down", "route_switch", "recovery_detected", "link_up
 
 // The three run charts (latency, throughput, loss) on one shared time axis,
 // plus a table view of the 1 s intervals for screen readers and checking values.
-export default function RunCharts({ run }) {
+// `replayT` (seconds or null): during replay, only data up to replayT is drawn.
+export default function RunCharts({ run, replayT = null }) {
   const [hoverT, setHoverT] = useState(null);
   const [showTable, setShowTable] = useState(false);
 
@@ -31,16 +32,26 @@ export default function RunCharts({ run }) {
     };
   }, [run]);
 
-  const common = { duration: run.duration_s, markers, band, hoverT, onHover: setHoverT };
+  const upTo = (pts) => (replayT == null ? pts : pts.filter((p) => p.t <= replayT));
+  // Axes keep the full run's range during replay, so they don't jump.
+  const maxOf = (pts) => Math.max(0, ...pts.map((p) => p.v ?? 0));
+  const shownBand = band && replayT != null
+    ? (replayT < band[0] ? null : [band[0], Math.min(band[1], replayT)])
+    : band;
+  const common = {
+    duration: run.duration_s,
+    markers: replayT == null ? markers : markers.filter((m) => m.t <= replayT),
+    band: shownBand, hoverT, onHover: setHoverT, cursorT: replayT,
+  };
 
   return (
     <div className="run-charts">
       <p className="chart-note">
         Shaded: from the failure until recovery was confirmed. Gaps in latency are pings with no reply.
       </p>
-      <TimeSeriesChart title="Latency (round-trip time)" unit="ms" points={latency} showMarkerLabels {...common} />
-      <TimeSeriesChart title="Throughput" unit="Mbps" points={throughput} {...common} />
-      <TimeSeriesChart title="Packet loss per second" unit="%" points={loss} kind="bar"
+      <TimeSeriesChart title="Latency (round-trip time)" unit="ms" points={upTo(latency)} yMaxHint={maxOf(latency)} showMarkerLabels {...common} />
+      <TimeSeriesChart title="Throughput" unit="Mbps" points={upTo(throughput)} yMaxHint={maxOf(throughput)} {...common} />
+      <TimeSeriesChart title="Packet loss per second" unit="%" points={upTo(loss)} kind="bar"
                        yMaxHint={100} format={(v) => v.toFixed(0)} nullLabel="no pings" {...common} />
       <button className="link-button" onClick={() => setShowTable((s) => !s)}>
         {showTable ? "Hide" : "Show"} the numbers as a table

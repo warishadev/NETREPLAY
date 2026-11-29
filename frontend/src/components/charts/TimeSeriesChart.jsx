@@ -19,7 +19,7 @@ const EVENT_LABEL = {
 export default function TimeSeriesChart({
   title, unit, points, kind = "line", duration, markers = [], band = null,
   hoverT, onHover, format = (v) => v.toFixed(1), yMaxHint = 0, nullLabel = "no reply",
-  showMarkerLabels = false,
+  showMarkerLabels = false, cursorT = null,
 }) {
   const svgRef = useRef(null);
   // Event labels sit on their own rows above the plot so close events never overlap.
@@ -96,6 +96,10 @@ export default function TimeSeriesChart({
             </g>
           );
         })}
+
+        {cursorT != null && (
+          <line className="chart-cursor" x1={x(cursorT)} x2={x(cursorT)} y1={M.t} y2={H - M.b} />
+        )}
 
         {hoverT != null && hovered && (
           <g className="chart-hover">

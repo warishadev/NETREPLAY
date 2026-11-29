@@ -1,11 +1,12 @@
 # frontend/ — React app (Member C)
 
-Vite + React + React Router. Until the API exists (week 3), every page reads
-the shared sample files in `../data/samples/` through `src/api/client.js`.
+Vite + React + React Router. Talks to B's API when `frontend/.env` sets
+`VITE_API_URL`; without it, every page reads the sample files in `../data/samples/`.
 
 ```bash
 cd ~/NETREPLAY/frontend
 npm install        # first time only
+cp .env.example .env   # use the real API (restart npm run dev after changing .env)
 npm run dev        # http://localhost:5173
 ```
 
@@ -28,5 +29,10 @@ npm run dev        # http://localhost:5173
   gaps for lost pings), throughput and loss per second on one shared time axis; event
   markers, shaded outage, a crosshair that moves across all three, and a table view.
 - `src/components/EventTimeline.jsx` — events on a strip plus a readable list.
-- `src/components/ScenarioPanel.jsx` — scenario selector with a step-by-step description;
-  the Run button is enabled once the API is connected (week 3).
+- `src/components/ScenarioPanel.jsx` — scenario selector with a step-by-step description
+  and a Run button (POST /scenarios/{id}/runs; 409 shows "another run in progress").
+- `src/components/RunProgress.jsx` — polls /runs/{id}/status every second while a run is
+  pending/running, then the run page loads the results.
+- `src/lib/replay.js` + `components/ReplayControls.jsx` — client-side replay: play, pause,
+  resume, reset, speed, scrubber. Charts, network drawing (failed link, links used by
+  backup routes), events and insights all follow the replay time.

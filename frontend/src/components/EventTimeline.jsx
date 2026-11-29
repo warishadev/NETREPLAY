@@ -24,19 +24,21 @@ export function describeEvent(e) {
   }
 }
 
-export default function EventTimeline({ events, duration }) {
+export default function EventTimeline({ events, duration, replayT = null }) {
+  const future = (e) => replayT != null && e.t > replayT;
   const pct = (t) => `${Math.min(100, Math.max(0, (t / duration) * 100))}%`;
   return (
     <div className="timeline">
       <div className="timeline-strip" aria-hidden="true">
+        {replayT != null && <span className="timeline-now" style={{ left: pct(replayT) }} />}
         {events.map((e, i) => (
-          <span key={i} className={`timeline-dot ev-${e.type}`} style={{ left: pct(e.t) }}
+          <span key={i} className={`timeline-dot ev-${e.type}${future(e) ? " is-future" : ""}`} style={{ left: pct(e.t) }}
                 title={`${e.t.toFixed(2)} s · ${LABEL[e.type] ?? e.type}`} />
         ))}
       </div>
       <ol className="timeline-list">
         {events.map((e, i) => (
-          <li key={i}>
+          <li key={i} className={future(e) ? "is-future" : undefined}>
             <span className="num">{e.t.toFixed(2)} s</span>
             <b>{LABEL[e.type] ?? e.type}</b>
             <span>{describeEvent(e)}</span>

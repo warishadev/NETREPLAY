@@ -33,13 +33,14 @@ function NodeShape({ node, x, y, selected, onSelect }) {
 
 // Read-only topology drawing. `highlightLinks` (ids) are drawn emphasised,
 // `downLinks` (ids) are drawn as failed; both are used later by replay.
-export default function TopologyView({ topology, highlightLinks = [], downLinks = [] }) {
+// `compact`: drawing only (no side panel), for narrow places like the run page.
+export default function TopologyView({ topology, highlightLinks = [], downLinks = [], compact = false }) {
   const pos = useMemo(() => layoutTopology(topology, W, H), [topology]);
   const [selected, setSelected] = useState(null);
   const selectedNode = topology.nodes.find((n) => n.id === selected);
 
   return (
-    <div className="topo-wrap">
+    <div className={`topo-wrap${compact ? " is-compact" : ""}`}>
       <svg viewBox={`0 0 ${W} ${H}`} className="topo-svg" aria-label={`Topology ${topology.name}`}>
         {topology.links.map((l) => {
           const a = pos[l.node_a], b = pos[l.node_b];
@@ -66,7 +67,7 @@ export default function TopologyView({ topology, highlightLinks = [], downLinks 
         ))}
       </svg>
 
-      <div className="topo-side">
+      {!compact && <div className="topo-side">
         <div className="legend">
           <span><i className="lg lg-host" /> Host</span>
           <span><i className="lg lg-switch" /> Switch</span>
@@ -104,7 +105,7 @@ export default function TopologyView({ topology, highlightLinks = [], downLinks 
         ) : (
           <p className="muted">Click a node to see its interfaces and routes.</p>
         )}
-      </div>
+      </div>}
     </div>
   );
 }
