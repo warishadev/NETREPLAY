@@ -53,6 +53,9 @@ class _Node:
         return ""
 
     def popen(self, args, stdout=None, stderr=None):
+        if args[0] == "timeout":
+            assert args[1:3] == ["-s", "KILL"], args
+            args = args[4:]
         if args[0] == "ping":
             assert "-w" not in args, "ping must not use -w (exits on first error)"
             n = int(args[args.index("-c") + 1])

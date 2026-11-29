@@ -35,6 +35,7 @@ from pathlib import Path
 from parsers import iperf_error, parse_iperf, parse_ping
 
 PING_INTERVAL_S = 0.2
+HARD_STOP_S = 3  # traffic tools are killed at duration + this, no matter what
 TIMEOUT_MARGIN_S = 40  # setup + teardown time on top of the scenario duration
 
 
@@ -85,6 +86,12 @@ class Runner:
 
     def event(self, etype, **details):
         self.events.append({"t": self.now(), "type": etype, "details": details})
+        self.log(f"event {etype} {details if details else ''}")
+
+    def log(self, msg):
+        """Progress line with wall time and t, flushed at once (goes to backend.log)."""
+        t = f"t={self.now():7.3f}" if self.t0_mono is not None else "t=  setup"
+        print(f"[{time.strftime('%H:%M:%S')}] {t}  {msg}", flush=True)
 
     # ---- schedule ----
     def actions(self):
@@ -139,52 +146,67 @@ class Runner:
         # -c (count), not -w (deadline): with -w, ping exits at the first
         # ICMP error, i.e. as soon as the router reports the failure.
         count = int(round(dur / interval))
+        # `timeout -s KILL` makes Linux kill the tool at duration + HARD_STOP_S
+        # whatever happens. iperf3 can hang forever when its connection cannot
+        # close (e.g. no return path), so the runner must never rely on it exiting.
+        hard = ["timeout", "-s", "KILL", str(int(dur + HARD_STOP_S))]
         self.procs.append(self.net.node(ping_src).popen(
-            ["ping", "-D", "-O", "-i", str(interval), "-W", "1", "-c", str(count),
-             self.net.host_ip(ping_dst)],
+            hard + ["ping", "-D", "-O", "-i", str(interval), "-W", "1", "-c", str(count),
+                    self.net.host_ip(ping_dst)],
             stdout=ping_out, stderr=subprocess.STDOUT))
         self.iperf_offset = self.now()
         self.procs.append(self.net.node(cli).popen(
-            ["iperf3", "-c", self.net.host_ip(srv), "-t", str(int(dur)), "-i", "1",
-             "-f", "m", "--forceflush"],
+            hard + ["iperf3", "-c", self.net.host_ip(srv), "-t", str(int(dur)), "-i", "1",
+                    "-f", "m", "--forceflush"],
             stdout=iperf_out, stderr=subprocess.STDOUT))
+        self.log(f"traffic started: ping {ping_src}->{ping_dst}, iperf3 {cli}->{srv}")
+
+    @staticmethod
+    def _wait_until(procs, deadline_mono):
+        """Poll (never block) until all processes exit or the deadline passes."""
+        while any(p.poll() is None for p in procs) and time.monotonic() < deadline_mono:
+            time.sleep(0.2)
 
     def _stop_traffic(self):
-        for p in self.procs:
+        alive = [p for p in self.procs if p.poll() is None]
+        for p in alive:
+            p.terminate()
+        self._wait_until(alive, time.monotonic() + 2)
+        for p in alive:
             if p.poll() is None:
-                p.terminate()
-                try:
-                    p.wait(timeout=3)
-                except subprocess.TimeoutExpired:
-                    p.kill()
+                p.kill()
+        self._wait_until(alive, time.monotonic() + 2)
+        if any(p.poll() is None for p in alive):
+            self.log("warning: a traffic process did not exit after SIGKILL")
         for f in self.files:
             f.close()
         pidfile = self.workdir / "iperf_server.pid"
         if pidfile.exists():
             try:
-                os.kill(int(pidfile.read_text().strip()), signal.SIGTERM)
+                os.kill(int(pidfile.read_text().strip()), signal.SIGKILL)
             except (ValueError, ProcessLookupError, PermissionError):
                 pass
             pidfile.unlink(missing_ok=True)
+        self.log("traffic stopped")
 
     # ---- main ----
     def run(self):
         status, error = "completed", None
         self.net = self.network_cls(self.topo)
         try:
+            self.log("starting network")
             self.net.start()
             self._start_traffic()
             for at, act in self.actions():
                 self.sleep_until(at)
                 act()
             duration = self.scen["duration_s"]
-            # ping -c and iperf3 -t stop by themselves around `duration`.
-            for p in self.procs:
-                remaining = duration + 5 - (time.monotonic() - self.t0_mono)
-                try:
-                    p.wait(timeout=max(remaining, 0.1))
-                except subprocess.TimeoutExpired:
-                    pass
+            # ping -c and iperf3 -t normally stop by themselves around `duration`;
+            # anything still running at duration + HARD_STOP_S is stopped below.
+            self.log("waiting for traffic to finish")
+            self._wait_until(self.procs, self.t0_mono + duration + HARD_STOP_S)
+            if any(p.poll() is None for p in self.procs):
+                self.log("traffic still running at the deadline; stopping it")
             self.event("run_end")
         except RunTimeout:
             status, error = "timeout", "run exceeded its time limit"
@@ -197,9 +219,11 @@ class Runner:
             if self.t0_mono is not None:
                 self._stop_traffic()
             try:
+                self.log("stopping network")
                 self.net.stop()
             except Exception:  # noqa: BLE001
                 traceback.print_exc()
+        self.log(f"finished: {status}")
         return self.write_results(status, error)
 
     def write_results(self, status, error):

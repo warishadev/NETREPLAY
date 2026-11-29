@@ -61,3 +61,35 @@ def test_remembers_every_folder_it_creates(tmp_path):
     FakeNetwork.workdir = tmp_path / "runs" / "a" / "b"
     r = Runner(topo, scenario(), tmp_path / "runs" / "a" / "b", network_cls=FakeNetwork)
     assert [p.name for p in r.created_dirs] == ["b", "a", "runs"]
+
+
+def test_hung_traffic_tool_is_stopped_at_the_deadline(tmp_path):
+    """A tool that never exits (like iperf3 with no return path) must not hang the run."""
+    import subprocess
+    import sys
+    import time as _time
+
+    import fake_network
+
+    topo = json.loads((ROOT / "data/samples/demo_topology.json").read_text())
+
+    class HangingIperf(FakeNetwork):
+        def node(self, name):
+            node = super().node(name)
+            orig = node.popen
+
+            def popen(args, stdout=None, stderr=None):
+                if "iperf3" in args:  # ignores -t and never exits by itself
+                    return subprocess.Popen([sys.executable, "-c", "import time; time.sleep(600)"],
+                                            stdout=stdout, stderr=stderr)
+                return orig(args, stdout=stdout, stderr=stderr)
+            node.popen = popen
+            return node
+
+    HangingIperf.workdir = tmp_path
+    start = _time.monotonic()
+    results, meta = Runner(topo, scenario(), tmp_path, network_cls=HangingIperf).run()
+    took = _time.monotonic() - start
+    assert results["status"] == "completed"
+    assert results["events"][-1]["type"] == "run_end"
+    assert took < 4 + 3 + 4  # duration + HARD_STOP_S + stop margin
