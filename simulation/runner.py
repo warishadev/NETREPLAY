@@ -133,8 +133,11 @@ class Runner:
         self.t0_wall = time.time()
         self.event("run_start")
         self.ping_offset = self.now()
+        # -c (count), not -w (deadline): with -w, ping exits at the first
+        # ICMP error, i.e. as soon as the router reports the failure.
+        count = int(round(dur / interval))
         self.procs.append(self.net.node(ping_src).popen(
-            ["ping", "-D", "-O", "-i", str(interval), "-W", "1", "-w", str(int(dur)),
+            ["ping", "-D", "-O", "-i", str(interval), "-W", "1", "-c", str(count),
              self.net.host_ip(ping_dst)],
             stdout=ping_out, stderr=subprocess.STDOUT))
         self.iperf_offset = self.now()
@@ -172,7 +175,7 @@ class Runner:
                 self.sleep_until(at)
                 act()
             duration = self.scen["duration_s"]
-            # ping -w and iperf3 -t stop by themselves around `duration`.
+            # ping -c and iperf3 -t stop by themselves around `duration`.
             for p in self.procs:
                 remaining = duration + 5 - (time.monotonic() - self.t0_mono)
                 try:

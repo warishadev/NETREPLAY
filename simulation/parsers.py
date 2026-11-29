@@ -3,7 +3,7 @@
 Both return plain lists of dicts with `t` = seconds from run start (t0), so the
 runner can put them straight into the results JSON.
 
-ping is run as:   ping -D -O -i 0.2 -W 1 -w <duration> <dst>
+ping is run as:   ping -D -O -i 0.2 -W 1 -c <duration/0.2> <dst>
   -D  prefix every line with a wall-clock timestamp [epoch.micro]
   -O  print "no answer yet for icmp_seq=N" for probes without a reply
 iperf3 client:    iperf3 -c <server> -t <duration> -i 1 -f m --forceflush

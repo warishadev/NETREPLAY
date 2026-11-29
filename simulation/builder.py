@@ -72,11 +72,26 @@ def sanity_check(topo):
             raise ValueError(f"link {l['id']!r} references an unknown node")
 
 
+QUEUE_MS = 20          # router buffer size, as time at the link rate
+MIN_QUEUE_PACKETS = 10
+
+
+def queue_packets(bandwidth_mbps):
+    """Buffer of ~20 ms of data at the link rate (1500-byte packets).
+
+    Mininet's default queue is huge (1000 packets); a saturating TCP flow then
+    adds about half a second of queueing delay, which hides the path change
+    in the latency measurements (bufferbloat).
+    """
+    return max(MIN_QUEUE_PACKETS, round(bandwidth_mbps * 1e6 * QUEUE_MS / 1000 / 8 / 1500))
+
+
 def _link_params(link):
     """TCLink options from the JSON link (only the ones that are set)."""
     params = {}
     if link.get("bandwidth_mbps") is not None:
         params["bw"] = float(link["bandwidth_mbps"])
+        params["max_queue_size"] = queue_packets(params["bw"])
     if link.get("delay_ms") is not None:
         params["delay"] = f"{link['delay_ms']}ms"
     if link.get("loss_pct"):

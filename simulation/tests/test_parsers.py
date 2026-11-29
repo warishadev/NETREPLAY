@@ -64,3 +64,18 @@ def test_iperf_intervals_units_and_offset():
 def test_iperf_error_detected():
     assert iperf_error(IPERF) is None
     assert iperf_error(IPERF + "iperf3: error - control socket has closed unexpectedly\n").startswith("iperf3: error")
+
+
+def test_queue_size_is_about_20ms():
+    import importlib, sys, types
+    # builder imports Mininet; stub it so the pure helper can be tested.
+    for name in ("mininet", "mininet.link", "mininet.log", "mininet.net", "mininet.node"):
+        sys.modules.setdefault(name, types.ModuleType(name))
+    sys.modules["mininet.link"].TCLink = object
+    sys.modules["mininet.log"].info = sys.modules["mininet.log"].setLogLevel = lambda *a: None
+    sys.modules["mininet.net"].Mininet = object
+    sys.modules["mininet.node"].Node = sys.modules["mininet.node"].OVSBridge = object
+    builder = importlib.import_module("builder")
+    assert builder.queue_packets(10) == 17      # 10 Mbps * 20 ms / 1500 B
+    assert builder.queue_packets(100) == 167
+    assert builder.queue_packets(1) == 10       # floor

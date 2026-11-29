@@ -53,7 +53,8 @@ class _Node:
 
     def popen(self, args, stdout=None, stderr=None):
         if args[0] == "ping":
-            n = int(float(args[args.index("-w") + 1]) / float(args[args.index("-i") + 1]))
+            assert "-w" not in args, "ping must not use -w (exits on first error)"
+            n = int(args[args.index("-c") + 1])
             script = [FAKE_PING, str(self.net.state), str(n), args[args.index("-i") + 1]]
         else:
             script = [FAKE_IPERF, str(self.net.state), args[args.index("-t") + 1]]
