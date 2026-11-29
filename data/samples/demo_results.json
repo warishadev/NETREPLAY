@@ -1311,13 +1311,13 @@
     }
   ],
   "summary": {
-    "baseline_throughput_mbps": 9.5,
     "avg_latency_ms": 29.84,
     "max_latency_ms": 43.05,
     "avg_throughput_mbps": 8.62,
     "packet_loss_pct": 6.67,
     "pings_sent": 150,
     "pings_lost": 10,
+    "baseline_throughput_mbps": 9.5,
     "route_switch_delay_s": 2.0,
     "recovery_time_s": 2.2,
     "throughput_recovery_time_s": 3.0
@@ -1327,37 +1327,37 @@
       "t": 0.0,
       "kind": "baseline",
       "concept": "static_route",
-      "text": "Baseline: h1 reaches h2 over the primary path r1–r2 using static routes. Average RTT 10.4 ms, throughput 9.5 Mbps."
+      "text": "Baseline: h1 reaches h2 over the normal path, set by static routes. Average round-trip time 10.4 ms, throughput 9.5 Mbps."
     },
     {
       "t": 10.0,
       "kind": "failure",
       "concept": "packet_loss",
-      "text": "t = 10.0 s: link r1–r2 failed. Pings are lost because r1 still routes 10.0.2.0/24 through it."
+      "text": "t = 10.0 s: link r1-r2 was cut. The routers on that link remove the routes that used it, so packets to h2 have nowhere to go and are dropped (the router answers 'Destination Net Unreachable') until a backup route exists."
     },
     {
       "t": 11.0,
       "kind": "failure",
       "concept": "throughput_drop",
-      "text": "t = 11.0 s: throughput from h3 to h4 dropped to 0 Mbps; TCP has no working path."
+      "text": "t = 11.0 s: throughput fell to 0.0 Mbps; the TCP connection has no working path."
     },
     {
       "t": 12.0,
       "kind": "route_switch",
       "concept": "failover_delay",
-      "text": "t = 12.0 s: after the 2.0 s failover delay, backup routes via r3 were installed on r1 (forward) and r2 (return)."
+      "text": "t = 12.0 s: after the 2.0 s failover delay, backup routes were installed: r1 → 10.0.2.0/24 via 10.0.13.2, r2 → 10.0.1.0/24 via 10.0.23.1."
     },
     {
       "t": 12.2,
       "kind": "recovery",
-      "concept": null,
-      "text": "t = 12.2 s: first ping succeeded and the next 2 s had no loss. Connectivity recovered 2.2 s after the failure."
+      "concept": "failover_delay",
+      "text": "t = 12.2 s: the first ping got through and the next 2 s had no loss. Connectivity recovered 2.20 s after the failure. Round-trip time is now about 41 ms (was 10 ms): the new path is longer."
     },
     {
       "t": 30.0,
       "kind": "takeaway",
       "concept": null,
-      "text": "Takeaway: 10 pings lost (6.67%), recovery in 2.2 s, throughput back to 80% of baseline after 3.0 s. RTT rose from 10.4 ms to 40.6 ms on the longer backup path."
+      "text": "Takeaway: 10 of 150 pings lost, connectivity back in 2.20 s, throughput back in 3.0 s. With static routes, the outage lasts at least as long as the failover delay."
     }
   ],
   "raw": {

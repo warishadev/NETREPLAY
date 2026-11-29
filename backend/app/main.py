@@ -3,7 +3,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import runs
+from app.api import runs, topologies
 from app.core import config
 from app.database.init_db import init_db
 from app.services.run_manager import mark_interrupted_runs
@@ -16,7 +16,7 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(title="NETREPLAY API", version="0.2.0", lifespan=lifespan)
+app = FastAPI(title="NETREPLAY API", version="0.3.0", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
@@ -25,6 +25,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+app.include_router(topologies.router)
 app.include_router(runs.router)
 
 

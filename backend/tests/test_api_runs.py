@@ -42,7 +42,7 @@ def no_sudo(monkeypatch):
 def wait_done(client, run_id, timeout=15):
     deadline = time.time() + timeout
     while time.time() < deadline:
-        body = client.get(f"/runs/{run_id}").json()
+        body = client.get(f"/runs/{run_id}/status").json()
         if body["status"] not in ("pending", "running"):
             return body
         time.sleep(0.2)

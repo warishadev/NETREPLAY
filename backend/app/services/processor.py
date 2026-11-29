@@ -5,7 +5,7 @@ rows with throughput only). Output: the same dict with
   - interval rows completed (loss % and mean RTT of the pings in each second)
   - a recovery_detected event (when recovery happened)
   - summary, outcome
-Insights are added in week 3 (app.services.insights).
+  - insights (app.services.insights), when a topology is given or not
 
 Definitions (fixed in the project plan, see docs/schemas.md):
   reference time   link_down (link_failure) or first route_switch (route_change)
@@ -19,6 +19,8 @@ Definitions (fixed in the project plan, see docs/schemas.md):
 """
 
 from statistics import mean
+
+from app.services.insights import generate as generate_insights
 
 WARMUP_S = 2.0
 CONFIRM_S = 2.0
@@ -88,7 +90,7 @@ def throughput_recovery(intervals, ref_t, baseline):
     return None
 
 
-def process(results, scenario):
+def process(results, scenario, topology=None):
     """Return a new results dict with intervals, recovery, summary and outcome."""
     out = dict(results)
     metrics = fill_intervals([dict(m) for m in results["metrics"]])
@@ -150,6 +152,6 @@ def process(results, scenario):
                            "details": {"confirmed_until": _r(rec_t + CONFIRM_S)}})
             events.sort(key=lambda e: e["t"])
 
-    out.update(events=events, metrics=metrics, summary=summary, outcome=outcome,
-               insights=[])
+    out.update(events=events, metrics=metrics, summary=summary, outcome=outcome)
+    out["insights"] = generate_insights(out, scenario, topology)
     return out

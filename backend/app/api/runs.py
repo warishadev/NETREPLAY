@@ -1,8 +1,13 @@
-"""Run endpoints (week 2): start a run, follow its status."""
+"""Runs: start, poll, list, fetch (with events and metrics)."""
 
-from fastapi import APIRouter, Depends, HTTPException
+from typing import Literal
+
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import ValidationError
+from sqlalchemy import select
 
+from app.api.serializers import (event_out, metric_out, run_full_out, run_list_out,
+                                 run_status_out, validation_problems)
 from app.database.session import get_db
 from app.models import tables
 from app.services import run_manager
@@ -11,23 +16,21 @@ from app.services.validation import ScenarioTopologyError
 router = APIRouter(tags=["runs"])
 
 
-def run_status(run: tables.Run) -> dict:
-    summary = run.summary or {}
-    return {
-        "run_id": run.id,
-        "scenario_id": run.scenario_id,
-        "status": run.status,
-        "outcome": summary.get("outcome"),
-        "started_at": run.started_at,
-        "completed_at": run.completed_at,
-        "summary": summary.get("stats"),
-        "error": summary.get("error"),
-    }
+def _run_or_404(db, run_id):
+    run = db.get(tables.Run, run_id)
+    if run is None:
+        raise HTTPException(404, f"run {run_id} not found")
+    return run
+
+
+def _scenario_name(db, run):
+    s = db.get(tables.Scenario, run.scenario_id)
+    return s.name if s else (run.scenario_snapshot or {}).get("name")
 
 
 @router.post("/scenarios/{scenario_id}/runs", status_code=202)
 def create_run(scenario_id: int, db=Depends(get_db)):
-    """Start a run of this scenario. Returns at once; poll GET /runs/{id}."""
+    """Start a run of this scenario. Returns at once; poll GET /runs/{id}/status."""
     scenario = db.get(tables.Scenario, scenario_id)
     if scenario is None:
         raise HTTPException(404, f"scenario {scenario_id} not found")
@@ -38,16 +41,53 @@ def create_run(scenario_id: int, db=Depends(get_db)):
         raise HTTPException(409, "another run is in progress; try again when it finishes")
     except ScenarioTopologyError as exc:
         raise HTTPException(422, {"message": "scenario does not fit its topology",
-                                  "problems": exc.problems})
+                                  "problems": [{"field": None, "message": p} for p in exc.problems]})
     except ValidationError as exc:
         raise HTTPException(422, {"message": "stored topology or scenario is invalid",
-                                  "problems": [e["msg"] for e in exc.errors()]})
+                                  "problems": validation_problems(exc)})
     return {"run_id": run.id, "status": run.status}
 
 
-@router.get("/runs/{run_id}")
+@router.get("/runs")
+def list_runs(scenario_id: int | None = None, db=Depends(get_db)):
+    """All runs, newest first (optionally for one scenario)."""
+    q = select(tables.Run).order_by(tables.Run.id.desc())
+    if scenario_id is not None:
+        q = q.where(tables.Run.scenario_id == scenario_id)
+    names = {s.id: s.name for s in db.scalars(select(tables.Scenario))}
+    return [run_list_out(r, names.get(r.scenario_id)) for r in db.scalars(q)]
+
+
+@router.get("/runs/{run_id}/status")
 def get_run_status(run_id: int, db=Depends(get_db)):
-    run = db.get(tables.Run, run_id)
-    if run is None:
-        raise HTTPException(404, f"run {run_id} not found")
-    return run_status(run)
+    return run_status_out(_run_or_404(db, run_id))
+
+
+@router.get("/runs/{run_id}")
+def get_run(run_id: int, db=Depends(get_db)):
+    """Full run: status, summary, insights, events, metrics and snapshots."""
+    run = _run_or_404(db, run_id)
+    events = db.scalars(select(tables.Event).where(tables.Event.run_id == run_id)
+                        .order_by(tables.Event.timestamp, tables.Event.id))
+    metrics = db.scalars(select(tables.Metric).where(tables.Metric.run_id == run_id)
+                         .order_by(tables.Metric.timestamp, tables.Metric.id))
+    return run_full_out(run, _scenario_name(db, run), events, metrics)
+
+
+@router.get("/runs/{run_id}/events")
+def get_run_events(run_id: int, db=Depends(get_db)):
+    _run_or_404(db, run_id)
+    rows = db.scalars(select(tables.Event).where(tables.Event.run_id == run_id)
+                      .order_by(tables.Event.timestamp, tables.Event.id))
+    return [event_out(e) for e in rows]
+
+
+@router.get("/runs/{run_id}/metrics")
+def get_run_metrics(run_id: int, kind: Literal["ping", "interval"] | None = Query(None),
+                    db=Depends(get_db)):
+    """Metric rows; ?kind=interval for the 1 s chart rows, ?kind=ping for every probe."""
+    _run_or_404(db, run_id)
+    q = select(tables.Metric).where(tables.Metric.run_id == run_id)
+    if kind is not None:
+        q = q.where(tables.Metric.kind == kind)
+    return [metric_out(m) for m in db.scalars(q.order_by(tables.Metric.timestamp, tables.Metric.id))]

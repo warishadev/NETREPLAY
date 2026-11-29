@@ -127,7 +127,7 @@ def _execute(run_id, topo_json, scen_json):
             _cleanup(logfile)
             status, error = _run_runner(workdir, scen_json, logfile)
             _cleanup(logfile)
-        _save(db, run, workdir, scen_json, status, error)
+        _save(db, run, workdir, topo_json, scen_json, status, error)
     except Exception as exc:  # noqa: BLE001
         log.exception("run %s crashed", run_id)
         db.rollback()
@@ -173,7 +173,7 @@ def _tail(path, n=4000):
         return ""
 
 
-def _save(db, run, workdir, scen_json, status, error):
+def _save(db, run, workdir, topo_json, scen_json, status, error):
     results_path = workdir / "results.json"
     meta_path = workdir / "meta.json"
     if error is None and meta_path.exists():
@@ -189,7 +189,7 @@ def _save(db, run, workdir, scen_json, status, error):
     raw = json.loads(results_path.read_text())
     if status is not None:  # backend timeout overrides the runner's own status
         raw["status"] = status
-    processed = process(raw, scen_json)
+    processed = process(raw, scen_json, topo_json)
     results = RunResults.model_validate(processed)
 
     db.add_all(
