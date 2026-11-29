@@ -1,0 +1,29 @@
+{
+  "schema_version": "1.0",
+  "name": "one-way backup (mistake)",
+  "description": "Same failure as 'r1-r2 link failure', but the backup route is installed only on r1. Requests reach h2 via r3, but r2 still has no route back to 10.0.1.0/24, so replies are lost: the network does not recover. Shows why static backup routes are needed in both directions.",
+  "type": "link_failure",
+  "duration_s": 30,
+  "traffic": {
+    "ping": {
+      "src": "h1",
+      "dst": "h2",
+      "interval_s": 0.2
+    },
+    "iperf": {
+      "client": "h3",
+      "server": "h4",
+      "interval_s": 1.0
+    }
+  },
+  "target_link": "r1-r2",
+  "failure_at_s": 10,
+  "failover_delay_s": 2,
+  "backup_routes": [
+    {
+      "router": "r1",
+      "destination": "10.0.2.0/24",
+      "next_hop": "10.0.13.2"
+    }
+  ]
+}

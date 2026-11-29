@@ -60,7 +60,10 @@ class Runner:
             from builder import Network as network_cls  # needs Mininet
         self.topo = topology
         self.scen = scenario
-        self.workdir = Path(workdir)
+        self.workdir = Path(workdir).resolve()
+        # Remember every folder we create, so all of them can be handed back to
+        # the sudo user (not only the last one); see _give_back_to_sudo_user.
+        self.created_dirs = [p for p in [self.workdir, *self.workdir.parents] if not p.exists()]
         self.workdir.mkdir(parents=True, exist_ok=True)
         self.network_cls = network_cls
         self.events = []
@@ -248,16 +251,17 @@ class Runner:
         }
         (self.workdir / "results.json").write_text(json.dumps(results, indent=1))
         (self.workdir / "meta.json").write_text(json.dumps(meta, indent=1))
-        _give_back_to_sudo_user(self.workdir)
+        _give_back_to_sudo_user(self.workdir, self.created_dirs)
         return results, meta
 
 
-def _give_back_to_sudo_user(workdir):
-    """Files are created as root; hand them to the user who ran sudo."""
+def _give_back_to_sudo_user(workdir, created_dirs=()):
+    """Files are created as root; hand them (and any parent folders this run
+    created, e.g. data/runs/) to the user who ran sudo."""
     uid, gid = os.environ.get("SUDO_UID"), os.environ.get("SUDO_GID")
     if uid is None or os.geteuid() != 0:
         return
-    for p in [workdir, *workdir.iterdir()]:
+    for p in [*created_dirs, workdir, *workdir.iterdir()]:
         try:
             os.chown(p, int(uid), int(gid))
         except OSError:

@@ -54,3 +54,10 @@ def test_failed_route_is_recorded(tmp_path):
     assert results["status"] == "failed"
     assert "Nexthop" in meta["error"]
     assert (tmp_path / "results.json").exists()
+
+
+def test_remembers_every_folder_it_creates(tmp_path):
+    topo = json.loads((ROOT / "data/samples/demo_topology.json").read_text())
+    FakeNetwork.workdir = tmp_path / "runs" / "a" / "b"
+    r = Runner(topo, scenario(), tmp_path / "runs" / "a" / "b", network_cls=FakeNetwork)
+    assert [p.name for p in r.created_dirs] == ["b", "a", "runs"]
