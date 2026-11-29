@@ -6,6 +6,7 @@
 
 import demoTopology from "../../../data/samples/demo_topology.json";
 import demoScenario from "../../../data/samples/demo_scenario_link_failure.json";
+import demoRouteChange from "../../../data/samples/demo_scenario_route_change.json";
 import demoResults from "../../../data/samples/demo_results.json";
 
 const API_URL = import.meta.env.VITE_API_URL;
@@ -13,7 +14,10 @@ const USE_MOCK = !API_URL;
 
 const MOCK = {
   topologies: [{ id: 1, name: demoTopology.name, description: demoTopology.description, topology_json: demoTopology }],
-  scenarios: [{ id: 1, topology_id: 1, name: demoScenario.name, scenario_json: demoScenario }],
+  scenarios: [
+    { id: 1, topology_id: 1, name: demoScenario.name, scenario_json: demoScenario },
+    { id: 2, topology_id: 1, name: demoRouteChange.name, scenario_json: demoRouteChange },
+  ],
   runs: [{
     ...demoResults,
     run_id: 1,
@@ -43,6 +47,11 @@ export async function listTopologies() {
 export async function getTopology(id) {
   if (!USE_MOCK) return get(`/topologies/${id}`);
   return MOCK.topologies.find((t) => t.id === Number(id)) ?? notFound("Topology", id);
+}
+
+export async function listScenarios(topologyId) {
+  if (!USE_MOCK) return get(`/topologies/${topologyId}/scenarios`);
+  return MOCK.scenarios.filter((s) => s.topology_id === Number(topologyId));
 }
 
 export async function listRuns() {

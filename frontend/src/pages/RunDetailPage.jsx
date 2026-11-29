@@ -3,6 +3,8 @@ import { getRun } from "../api/client.js";
 import { useAsync } from "../lib/useAsync.js";
 import { ErrorBox, Loading } from "../components/Status.jsx";
 import TopologyView from "../components/TopologyView.jsx";
+import RunCharts from "../components/RunCharts.jsx";
+import EventTimeline from "../components/EventTimeline.jsx";
 
 const OUTCOME_TEXT = {
   recovered: "Recovered",
@@ -19,19 +21,6 @@ function fmt(value, unit, digits = 2) {
   return value == null ? "—" : `${Number(value).toFixed(digits)} ${unit}`;
 }
 
-function describeEvent(e) {
-  const d = e.details ?? {};
-  switch (e.type) {
-    case "link_down": return `Link ${d.link} went down`;
-    case "link_up": return `Link ${d.link} came back up`;
-    case "route_switch": return `${d.router}: ${d.destination} now via ${d.next_hop}`;
-    case "recovery_detected": return "First successful ping after the failure (confirmed by 2 s without loss)";
-    case "run_start": return "Run started (t0)";
-    case "run_end": return "Run ended";
-    default: return JSON.stringify(d);
-  }
-}
-
 export default function RunDetailPage() {
   const { id } = useParams();
   const { data: run, error, loading } = useAsync(() => getRun(id), [id]);
@@ -40,8 +29,6 @@ export default function RunDetailPage() {
 
   const s = run.summary ?? {};
   const downLinks = run.events.filter((e) => e.type === "link_down").map((e) => e.details.link);
-  const pingRows = run.metrics.filter((m) => m.kind === "ping").length;
-  const intervalRows = run.metrics.filter((m) => m.kind === "interval").length;
 
   return (
     <section>
@@ -56,6 +43,9 @@ export default function RunDetailPage() {
         <div className="tile"><span>Avg / max latency</span><b>{fmt(s.avg_latency_ms, "", 1)} / {fmt(s.max_latency_ms, "ms", 1)}</b></div>
       </div>
 
+      <h2>Metrics</h2>
+      <RunCharts run={run} />
+
       {run.topology_snapshot && (
         <>
           <h2>Topology at run time</h2>
@@ -66,18 +56,7 @@ export default function RunDetailPage() {
       <div className="two-col">
         <div>
           <h2>Events</h2>
-          <table className="list">
-            <thead><tr><th>t (s)</th><th>Event</th><th>What happened</th></tr></thead>
-            <tbody>
-              {run.events.map((e, i) => (
-                <tr key={i}>
-                  <td className="num">{e.t.toFixed(1)}</td>
-                  <td><code>{e.type}</code></td>
-                  <td>{describeEvent(e)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <EventTimeline events={run.events} duration={run.duration_s} />
         </div>
         <div>
           <h2>What this run shows</h2>
@@ -93,11 +72,6 @@ export default function RunDetailPage() {
         </div>
       </div>
 
-      <h2>Metrics</h2>
-      <p className="muted">
-        Loaded {pingRows} ping samples and {intervalRows} one-second intervals. The latency,
-        throughput and loss charts come in week 2.
-      </p>
     </section>
   );
 }

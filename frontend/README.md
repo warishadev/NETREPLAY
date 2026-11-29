@@ -24,7 +24,9 @@ npm run dev        # http://localhost:5173
   `highlightLinks` props are ready for replay.
 - `src/lib/layout.js` — deterministic layout (same picture every time).
 
-## Next (week 2)
-
-Event timeline and the three metric charts (latency, throughput, loss) from the
-`kind: "interval"` metric rows; lost pings (`latency_ms: null`) should show as gaps.
+- `src/components/RunCharts.jsx` + `charts/TimeSeriesChart.jsx` — latency (every ping,
+  gaps for lost pings), throughput and loss per second on one shared time axis; event
+  markers, shaded outage, a crosshair that moves across all three, and a table view.
+- `src/components/EventTimeline.jsx` — events on a strip plus a readable list.
+- `src/components/ScenarioPanel.jsx` — scenario selector with a step-by-step description;
+  the Run button is enabled once the API is connected (week 3).
