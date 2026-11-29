@@ -52,7 +52,7 @@ class _Node:
     def cmd(self, c):
         return ""
 
-    def popen(self, args, stdout=None, stderr=None):
+    def popen(self, args, stdout=None, stderr=None, stdin=None):
         if args[0] == "timeout":
             assert args[1:3] == ["-s", "KILL"], args
             args = args[4:]
@@ -62,7 +62,7 @@ class _Node:
             script = [FAKE_PING, str(self.net.state), str(n), args[args.index("-i") + 1]]
         else:
             script = [FAKE_IPERF, str(self.net.state), args[args.index("-t") + 1]]
-        return subprocess.Popen([sys.executable, "-c", *script], stdout=stdout, stderr=stderr)
+        return subprocess.Popen([sys.executable, "-c", *script], stdin=stdin, stdout=stdout, stderr=stderr)
 
 
 class FakeNetwork:

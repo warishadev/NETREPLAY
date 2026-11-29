@@ -56,7 +56,8 @@ def _cleanup(logfile):
     if cmd is None:
         return
     try:
-        subprocess.run(cmd, stdout=logfile, stderr=subprocess.STDOUT, timeout=60, check=False)
+        subprocess.run(cmd, stdout=logfile, stderr=subprocess.STDOUT, timeout=60, check=False,
+                       stdin=subprocess.DEVNULL, start_new_session=True)
     except Exception:  # noqa: BLE001 - cleanup must never crash the run thread
         traceback.print_exc(file=logfile)
 
@@ -149,7 +150,11 @@ def _run_runner(workdir, scen_json, logfile):
     logfile.write("$ " + " ".join(cmd) + "\n")
     logfile.flush()
     timeout = scen_json["duration_s"] + config.TIMEOUT_MARGIN_S
-    proc = subprocess.Popen(cmd, stdout=logfile, stderr=subprocess.STDOUT, cwd=workdir)
+    # Detach the runner from the terminal uvicorn was started in: no keyboard
+    # input and its own session. Otherwise Linux can stop (freeze) the whole
+    # run when a process in it touches that terminal from the background.
+    proc = subprocess.Popen(cmd, stdout=logfile, stderr=subprocess.STDOUT, cwd=workdir,
+                            stdin=subprocess.DEVNULL, start_new_session=True)
     try:
         rc = proc.wait(timeout=timeout)
     except subprocess.TimeoutExpired:

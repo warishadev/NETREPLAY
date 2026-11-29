@@ -153,12 +153,12 @@ class Runner:
         self.procs.append(self.net.node(ping_src).popen(
             hard + ["ping", "-D", "-O", "-i", str(interval), "-W", "1", "-c", str(count),
                     self.net.host_ip(ping_dst)],
-            stdout=ping_out, stderr=subprocess.STDOUT))
+            stdin=subprocess.DEVNULL, stdout=ping_out, stderr=subprocess.STDOUT))
         self.iperf_offset = self.now()
         self.procs.append(self.net.node(cli).popen(
             hard + ["iperf3", "-c", self.net.host_ip(srv), "-t", str(int(dur)), "-i", "1",
                     "-f", "m", "--forceflush"],
-            stdout=iperf_out, stderr=subprocess.STDOUT))
+            stdin=subprocess.DEVNULL, stdout=iperf_out, stderr=subprocess.STDOUT))
         self.log(f"traffic started: ping {ping_src}->{ping_dst}, iperf3 {cli}->{srv}")
 
     @staticmethod

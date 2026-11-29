@@ -78,11 +78,11 @@ def test_hung_traffic_tool_is_stopped_at_the_deadline(tmp_path):
             node = super().node(name)
             orig = node.popen
 
-            def popen(args, stdout=None, stderr=None):
+            def popen(args, stdout=None, stderr=None, stdin=None):
                 if "iperf3" in args:  # ignores -t and never exits by itself
                     return subprocess.Popen([sys.executable, "-c", "import time; time.sleep(600)"],
-                                            stdout=stdout, stderr=stderr)
-                return orig(args, stdout=stdout, stderr=stderr)
+                                            stdin=stdin, stdout=stdout, stderr=stderr)
+                return orig(args, stdout=stdout, stderr=stderr, stdin=stdin)
             node.popen = popen
             return node
 
