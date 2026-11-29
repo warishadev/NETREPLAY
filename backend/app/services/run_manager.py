@@ -1,0 +1,214 @@
+"""Starts and supervises simulation runs (the privileged wrapper).
+
+Rules (project plan):
+  - only validated topology + scenario JSON is passed to the runner, as files;
+    nothing from the API request becomes part of a command line
+  - each run gets its own working directory: data/runs/run-<id>/
+  - one run at a time (a lock + a database check)
+  - `mn -c` before and after every run
+  - a time limit; the runner also stops itself (duration + 40 s)
+"""
+
+import json
+import logging
+import subprocess
+import sys
+import threading
+import traceback
+
+from sqlalchemy import select
+
+from app.core import config
+from app.database.session import SessionLocal
+from app.models import tables
+from app.schemas import RunResults, ScenarioAdapter, Topology
+from app.services.processor import process
+from app.services.validation import validate_scenario_for_topology
+
+log = logging.getLogger("netreplay.runs")
+
+ACTIVE = ("pending", "running")
+_lock = threading.Lock()
+
+
+class Busy(Exception):
+    """Another run is pending or running."""
+
+
+# ---- commands --------------------------------------------------------------
+
+def runner_command(topology_path, scenario_path, workdir):
+    args = ["--topology", str(topology_path), "--scenario", str(scenario_path),
+            "--workdir", str(workdir)]
+    if config.RUNNER_MODE == "fake":
+        return [sys.executable, str(config.SIM_DIR / "fake_run.py"), *args]
+    return ["sudo", "-n", config.SYSTEM_PYTHON, str(config.SIM_DIR / "runner.py"), *args]
+
+
+def cleanup_command():
+    if config.RUNNER_MODE == "fake":
+        return None
+    return ["sudo", "-n", config.MN, "-c"]
+
+
+def _cleanup(logfile):
+    cmd = cleanup_command()
+    if cmd is None:
+        return
+    try:
+        subprocess.run(cmd, stdout=logfile, stderr=subprocess.STDOUT, timeout=60, check=False)
+    except Exception:  # noqa: BLE001 - cleanup must never crash the run thread
+        traceback.print_exc(file=logfile)
+
+
+# ---- public API ------------------------------------------------------------
+
+def start_run(db, scenario_row, topology_row):
+    """Validate, create the run row, and start it in a background thread."""
+    topology = Topology.model_validate(topology_row.topology_json)
+    scenario = ScenarioAdapter.validate_python(scenario_row.scenario_json)
+    validate_scenario_for_topology(scenario, topology)
+
+    # Wait briefly: a run that has just saved its results releases the lock
+    # a few milliseconds later. A run still in progress keeps it.
+    if not _lock.acquire(timeout=1.0):
+        raise Busy()
+    try:
+        if db.scalar(select(tables.Run).where(tables.Run.status.in_(ACTIVE))) is not None:
+            raise Busy()
+        topo_json = topology.model_dump(mode="json", exclude_none=True)
+        scen_json = scenario.model_dump(mode="json", exclude_none=True)
+        run = tables.Run(
+            scenario_id=scenario_row.id,
+            topology_snapshot=topo_json,
+            scenario_snapshot=scen_json,
+            status="pending",
+        )
+        db.add(run)
+        db.commit()
+        db.refresh(run)
+    except BaseException:
+        _lock.release()
+        raise
+
+    thread = threading.Thread(
+        target=_execute, args=(run.id, topo_json, scen_json), name=f"run-{run.id}", daemon=True
+    )
+    thread.start()
+    return run
+
+
+def mark_interrupted_runs():
+    """At startup: runs left pending/running by a crash or restart are failed."""
+    with SessionLocal() as db:
+        for run in db.scalars(select(tables.Run).where(tables.Run.status.in_(ACTIVE))):
+            run.status = "failed"
+            run.completed_at = tables.utcnow()
+            run.summary = {"outcome": None, "stats": None, "insights": [],
+                           "error": "backend stopped during the run"}
+        db.commit()
+
+
+# ---- the run thread --------------------------------------------------------
+
+def _execute(run_id, topo_json, scen_json):
+    workdir = config.RUNS_DIR / f"run-{run_id}"
+    db = SessionLocal()
+    try:
+        workdir.mkdir(parents=True, exist_ok=True)
+        (workdir / "topology.json").write_text(json.dumps(topo_json, indent=1))
+        (workdir / "scenario.json").write_text(json.dumps(scen_json, indent=1))
+        run = db.get(tables.Run, run_id)
+        run.status = "running"
+        run.started_at = tables.utcnow()
+        db.commit()
+
+        with open(workdir / "backend.log", "w") as logfile:
+            _cleanup(logfile)
+            status, error = _run_runner(workdir, scen_json, logfile)
+            _cleanup(logfile)
+        _save(db, run, workdir, scen_json, status, error)
+    except Exception as exc:  # noqa: BLE001
+        log.exception("run %s crashed", run_id)
+        db.rollback()
+        run = db.get(tables.Run, run_id)
+        if run is not None:
+            run.status = "failed"
+            run.completed_at = tables.utcnow()
+            run.summary = {"outcome": None, "stats": None, "insights": [],
+                           "error": f"backend error: {type(exc).__name__}: {exc}"}
+            db.commit()
+    finally:
+        db.close()
+        _lock.release()
+
+
+def _run_runner(workdir, scen_json, logfile):
+    """Run the runner; returns (status or None, error or None)."""
+    cmd = runner_command(workdir / "topology.json", workdir / "scenario.json", workdir)
+    logfile.write("$ " + " ".join(cmd) + "\n")
+    logfile.flush()
+    timeout = scen_json["duration_s"] + config.TIMEOUT_MARGIN_S
+    proc = subprocess.Popen(cmd, stdout=logfile, stderr=subprocess.STDOUT, cwd=workdir)
+    try:
+        rc = proc.wait(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        try:
+            proc.terminate()  # sudo relays SIGTERM to the runner when allowed
+            proc.wait(timeout=10)
+        except (PermissionError, subprocess.TimeoutExpired):
+            pass
+        return "timeout", f"runner did not finish within {timeout:g} s"
+    if rc != 0 and not (workdir / "results.json").exists():
+        if "password is required" in _tail(workdir / "backend.log"):
+            return "failed", "sudo needs a password: install the sudoers rule (backend/scripts/install_sudoers.sh)"
+        return "failed", f"runner exited with code {rc} and wrote no results (see backend.log)"
+    return None, None
+
+
+def _tail(path, n=4000):
+    try:
+        return path.read_text()[-n:]
+    except OSError:
+        return ""
+
+
+def _save(db, run, workdir, scen_json, status, error):
+    results_path = workdir / "results.json"
+    meta_path = workdir / "meta.json"
+    if error is None and meta_path.exists():
+        error = json.loads(meta_path.read_text()).get("error")
+
+    if not results_path.exists():
+        run.status = status or "failed"
+        run.completed_at = tables.utcnow()
+        run.summary = {"outcome": None, "stats": None, "insights": [], "error": error}
+        db.commit()
+        return
+
+    raw = json.loads(results_path.read_text())
+    if status is not None:  # backend timeout overrides the runner's own status
+        raw["status"] = status
+    processed = process(raw, scen_json)
+    results = RunResults.model_validate(processed)
+
+    db.add_all(
+        tables.Event(run_id=run.id, timestamp=e.t, event_type=e.type, details=e.details)
+        for e in results.events
+    )
+    db.add_all(
+        tables.Metric(run_id=run.id, timestamp=m.t, kind=m.kind, latency=m.latency_ms,
+                      throughput=m.throughput_mbps, packet_loss=m.packet_loss_pct)
+        for m in results.metrics
+    )
+    run.status = results.status
+    run.completed_at = tables.utcnow()
+    run.raw_ping = results.raw.ping if results.raw else None
+    run.raw_iperf = results.raw.iperf if results.raw else None
+    run.summary = {
+        "outcome": results.outcome,
+        "stats": results.summary.model_dump(mode="json") if results.summary else None,
+        "insights": [i.model_dump(mode="json") for i in results.insights],
+        "error": error,
+    }
+    db.commit()

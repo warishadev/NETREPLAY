@@ -1,9 +1,13 @@
+import os
 from pathlib import Path
 
 from sqlalchemy import create_engine, event
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
-DB_PATH = Path(__file__).resolve().parents[3] / "data" / "netreplay.db"
+# NETREPLAY_DB lets tests use a throwaway database file.
+DB_PATH = Path(
+    os.environ.get("NETREPLAY_DB", Path(__file__).resolve().parents[3] / "data" / "netreplay.db")
+)
 DB_PATH.parent.mkdir(parents=True, exist_ok=True)
 
 engine = create_engine(

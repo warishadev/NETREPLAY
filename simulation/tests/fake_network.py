@@ -36,8 +36,9 @@ print("Connecting to host 10.0.2.4, port 5201", flush=True)
 print("[ ID] Interval           Transfer     Bitrate         Retr  Cwnd", flush=True)
 start = time.time()
 for k in range(1, secs + 1):
+    time.sleep(max(0, start + k - 0.5 - time.time()))
+    rate = 9.5 if json.load(open(state))["up"] else 0.0  # state mid-interval
     time.sleep(max(0, start + k - time.time()))
-    rate = 9.5 if json.load(open(state))["up"] else 0.0
     print(f"[  5] {k-1:6.2f}-{k:<6.2f} sec  {rate/8:.2f} MBytes  {rate:.2f} Mbits/sec    0   85.5 KBytes", flush=True)
 print("- - - - - - - - - - - - - - - - - - - - - - - - -", flush=True)
 print(f"[  5]   0.00-{secs:.2f}  sec  5.00 MBytes  9.00 Mbits/sec    0             sender", flush=True)

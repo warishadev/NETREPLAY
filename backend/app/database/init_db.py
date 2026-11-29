@@ -1,7 +1,7 @@
 from sqlalchemy import inspect
 
 from app.database.session import DB_PATH, Base, engine
-from app.models import tables
+from app.models import tables  # noqa: F401  (registers the models)
 
 
 def init_db():
