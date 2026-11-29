@@ -1,0 +1,56 @@
+"""Runs the real Runner timeline against FakeNetwork (about 4 s, no root)."""
+
+import json
+from pathlib import Path
+
+from fake_network import FakeNetwork
+from runner import Runner
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def scenario(**over):
+    s = json.loads((ROOT / "data/samples/demo_scenario_link_failure.json").read_text())
+    s.update(duration_s=4, failure_at_s=1.0, failover_delay_s=1.0, **over)
+    return s
+
+
+def test_link_failure_timeline(tmp_path):
+    topo = json.loads((ROOT / "data/samples/demo_topology.json").read_text())
+    FakeNetwork.workdir = tmp_path
+    results, meta = Runner(topo, scenario(), tmp_path, network_cls=FakeNetwork).run()
+
+    assert results["status"] == "completed", meta
+    types = [e["type"] for e in results["events"]]
+    assert types == ["run_start", "link_down", "route_switch", "route_switch", "run_end"]
+    ev = {e["type"]: e["t"] for e in results["events"]}
+    assert 0.9 <= ev["link_down"] <= 1.2
+    switches = [e for e in results["events"] if e["type"] == "route_switch"]
+    assert [s["details"]["router"] for s in switches] == ["r1", "r2"]
+    assert 1.9 <= switches[0]["t"] <= 2.2
+
+    pings = [m for m in results["metrics"] if m["kind"] == "ping"]
+    intervals = [m for m in results["metrics"] if m["kind"] == "interval"]
+    assert len(pings) == 20 and len(intervals) == 4
+    lost = [p["t"] for p in pings if p["latency_ms"] is None]
+    assert lost and min(lost) >= 0.9 and max(lost) <= 2.2      # only during the outage
+    assert all(p["packet_loss_pct"] == 100.0 for p in pings if p["latency_ms"] is None)
+    after = [p for p in pings if p["t"] > 2.3]
+    assert after and all(p["latency_ms"] == 40.6 for p in after)  # backup path RTT
+
+    for name in ("results.json", "ping.txt", "iperf.txt", "meta.json"):
+        assert (tmp_path / name).exists()
+
+
+def test_failed_route_is_recorded(tmp_path):
+    topo = json.loads((ROOT / "data/samples/demo_topology.json").read_text())
+
+    class BrokenRoutes(FakeNetwork):
+        def set_route(self, *a):
+            return "Error: Nexthop has invalid gateway."
+
+    BrokenRoutes.workdir = tmp_path
+    results, meta = Runner(topo, scenario(), tmp_path, network_cls=BrokenRoutes).run()
+    assert results["status"] == "failed"
+    assert "Nexthop" in meta["error"]
+    assert (tmp_path / "results.json").exists()

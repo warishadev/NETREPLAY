@@ -1,0 +1,292 @@
+"""Run one NETREPLAY scenario in Mininet and write results.json (schema v1).
+
+    sudo python3 simulation/runner.py --topology T.json --scenario S.json --workdir DIR
+
+Writes into DIR (created if missing):
+    results.json   events, ping + interval metric rows, raw output, status
+    ping.txt       raw ping output        iperf.txt   raw iperf3 client output
+    meta.json      timing details for debugging
+
+Timeline (link_failure):
+    t0 ......... ping (every 0.2 s) and iperf3 (1 s intervals) start
+    failure_at . target link cut                      -> event link_down
+    + delay .... backup route installed per router    -> event route_switch (each)
+    restore_at . (optional) link brought back up      -> event link_up
+    duration ... traffic stops                        -> event run_end
+route_change does the same without the cut: routes switch at change_at_s.
+
+The runner only measures. Interval loss/latency, recovery detection, the
+summary, outcome and insights are added by the backend's metrics processor.
+
+Exit codes: 0 completed, 1 failed, 3 timeout, 4 cancelled (SIGTERM).
+A results.json is written in every case, with whatever was measured.
+"""
+
+import argparse
+import json
+import os
+import signal
+import subprocess
+import sys
+import time
+import traceback
+from pathlib import Path
+
+from parsers import iperf_error, parse_iperf, parse_ping
+
+PING_INTERVAL_S = 0.2
+TIMEOUT_MARGIN_S = 40  # setup + teardown time on top of the scenario duration
+
+
+class Cancelled(Exception):
+    pass
+
+
+class RunTimeout(Exception):
+    pass
+
+
+def _on_sigterm(signum, frame):
+    raise Cancelled()
+
+
+def _on_alarm(signum, frame):
+    raise RunTimeout()
+
+
+class Runner:
+    def __init__(self, topology, scenario, workdir, network_cls=None):
+        if network_cls is None:
+            from builder import Network as network_cls  # needs Mininet
+        self.topo = topology
+        self.scen = scenario
+        self.workdir = Path(workdir)
+        self.workdir.mkdir(parents=True, exist_ok=True)
+        self.network_cls = network_cls
+        self.events = []
+        self.t0_mono = None
+        self.t0_wall = None
+        self.ping_offset = 0.0
+        self.iperf_offset = 0.0
+        self.procs = []
+        self.files = []
+
+    # ---- time ----
+    def now(self):
+        return round(time.monotonic() - self.t0_mono, 3)
+
+    def sleep_until(self, t):
+        delay = t - (time.monotonic() - self.t0_mono)
+        if delay > 0:
+            time.sleep(delay)
+
+    def event(self, etype, **details):
+        self.events.append({"t": self.now(), "type": etype, "details": details})
+
+    # ---- schedule ----
+    def actions(self):
+        """(time, callable) pairs, in order. Each callable logs its own event."""
+        s = self.scen
+        acts = []
+        if s["type"] == "link_failure":
+            link = s["target_link"]
+            acts.append((s["failure_at_s"], lambda: self._link(link, up=False)))
+            switch_at = s["failure_at_s"] + s.get("failover_delay_s", 2.0)
+            for r in s["backup_routes"]:
+                acts.append((switch_at, lambda r=r: self._route(r)))
+            if s.get("restore_link_at_s") is not None:
+                acts.append((s["restore_link_at_s"], lambda: self._link(link, up=True)))
+        elif s["type"] == "route_change":
+            for r in s["route_changes"]:
+                acts.append((s["change_at_s"], lambda r=r: self._route(r)))
+        else:
+            raise ValueError(f"unsupported scenario type {s['type']!r}")
+        return sorted(acts, key=lambda a: a[0])
+
+    def _link(self, link_id, up):
+        self.net.set_link(link_id, up=up)
+        self.event("link_up" if up else "link_down", link=link_id)
+
+    def _route(self, r):
+        err = self.net.set_route(r["router"], r["destination"], r["next_hop"]).strip()
+        if err:
+            raise RuntimeError(f"route on {r['router']} failed: {err}")
+        self.event("route_switch", router=r["router"], destination=r["destination"],
+                   next_hop=r["next_hop"])
+
+    # ---- traffic ----
+    def _start_traffic(self):
+        tr = self.scen["traffic"]
+        dur = self.scen["duration_s"]
+        ping_src, ping_dst = tr["ping"]["src"], tr["ping"]["dst"]
+        cli, srv = tr["iperf"]["client"], tr["iperf"]["server"]
+        interval = tr["ping"].get("interval_s", PING_INTERVAL_S)
+
+        pidfile = self.workdir / "iperf_server.pid"
+        self.net.node(srv).cmd(f"iperf3 -s -D -1 -I {pidfile}; sleep 0.5")
+
+        ping_out = open(self.workdir / "ping.txt", "w")
+        iperf_out = open(self.workdir / "iperf.txt", "w")
+        self.files += [ping_out, iperf_out]
+
+        self.t0_mono = time.monotonic()
+        self.t0_wall = time.time()
+        self.event("run_start")
+        self.ping_offset = self.now()
+        self.procs.append(self.net.node(ping_src).popen(
+            ["ping", "-D", "-O", "-i", str(interval), "-W", "1", "-w", str(int(dur)),
+             self.net.host_ip(ping_dst)],
+            stdout=ping_out, stderr=subprocess.STDOUT))
+        self.iperf_offset = self.now()
+        self.procs.append(self.net.node(cli).popen(
+            ["iperf3", "-c", self.net.host_ip(srv), "-t", str(int(dur)), "-i", "1",
+             "-f", "m", "--forceflush"],
+            stdout=iperf_out, stderr=subprocess.STDOUT))
+
+    def _stop_traffic(self):
+        for p in self.procs:
+            if p.poll() is None:
+                p.terminate()
+                try:
+                    p.wait(timeout=3)
+                except subprocess.TimeoutExpired:
+                    p.kill()
+        for f in self.files:
+            f.close()
+        pidfile = self.workdir / "iperf_server.pid"
+        if pidfile.exists():
+            try:
+                os.kill(int(pidfile.read_text().strip()), signal.SIGTERM)
+            except (ValueError, ProcessLookupError, PermissionError):
+                pass
+            pidfile.unlink(missing_ok=True)
+
+    # ---- main ----
+    def run(self):
+        status, error = "completed", None
+        self.net = self.network_cls(self.topo)
+        try:
+            self.net.start()
+            self._start_traffic()
+            for at, act in self.actions():
+                self.sleep_until(at)
+                act()
+            duration = self.scen["duration_s"]
+            # ping -w and iperf3 -t stop by themselves around `duration`.
+            for p in self.procs:
+                remaining = duration + 5 - (time.monotonic() - self.t0_mono)
+                try:
+                    p.wait(timeout=max(remaining, 0.1))
+                except subprocess.TimeoutExpired:
+                    pass
+            self.event("run_end")
+        except RunTimeout:
+            status, error = "timeout", "run exceeded its time limit"
+        except Cancelled:
+            status, error = "cancelled", "run was cancelled"
+        except Exception as exc:  # noqa: BLE001 - record any failure in results
+            status, error = "failed", f"{type(exc).__name__}: {exc}"
+            traceback.print_exc()
+        finally:
+            if self.t0_mono is not None:
+                self._stop_traffic()
+            try:
+                self.net.stop()
+            except Exception:  # noqa: BLE001
+                traceback.print_exc()
+        return self.write_results(status, error)
+
+    def write_results(self, status, error):
+        raw_ping = (self.workdir / "ping.txt").read_text() if (self.workdir / "ping.txt").exists() else ""
+        raw_iperf = (self.workdir / "iperf.txt").read_text() if (self.workdir / "iperf.txt").exists() else ""
+        duration = self.scen["duration_s"]
+        limit = duration + 1.0
+
+        metrics = []
+        if self.t0_wall is not None:
+            interval = self.scen["traffic"]["ping"].get("interval_s", PING_INTERVAL_S)
+            for r in parse_ping(raw_ping, self.t0_wall, interval):
+                if r["t"] <= limit:
+                    lost = r["rtt_ms"] is None
+                    metrics.append({"t": r["t"], "kind": "ping", "latency_ms": r["rtt_ms"],
+                                    "throughput_mbps": None, "packet_loss_pct": 100.0 if lost else 0.0})
+            for r in parse_iperf(raw_iperf, self.iperf_offset):
+                if r["t"] <= limit:
+                    metrics.append({"t": r["t"], "kind": "interval", "latency_ms": None,
+                                    "throughput_mbps": r["mbps"], "packet_loss_pct": None})
+        metrics.sort(key=lambda m: (m["t"], m["kind"] == "interval"))
+
+        if error is None and iperf_error(raw_iperf):
+            error = iperf_error(raw_iperf)  # traffic problem, run itself completed
+
+        events = sorted(self.events, key=lambda e: e["t"])
+        for e in events:
+            e["t"] = max(0.0, min(e["t"], limit))
+        results = {
+            "schema_version": "1.0",
+            "run_id": None,
+            "status": status,
+            "outcome": None,
+            "duration_s": duration,
+            "events": events,
+            "metrics": metrics,
+            "summary": None,
+            "insights": [],
+            "raw": {"ping": raw_ping, "iperf": raw_iperf},
+        }
+        meta = {
+            "status": status,
+            "error": error,
+            "t0_wall": self.t0_wall,
+            "ping_offset_s": self.ping_offset,
+            "iperf_offset_s": self.iperf_offset,
+            "ping_rows": sum(m["kind"] == "ping" for m in metrics),
+            "interval_rows": sum(m["kind"] == "interval" for m in metrics),
+        }
+        (self.workdir / "results.json").write_text(json.dumps(results, indent=1))
+        (self.workdir / "meta.json").write_text(json.dumps(meta, indent=1))
+        _give_back_to_sudo_user(self.workdir)
+        return results, meta
+
+
+def _give_back_to_sudo_user(workdir):
+    """Files are created as root; hand them to the user who ran sudo."""
+    uid, gid = os.environ.get("SUDO_UID"), os.environ.get("SUDO_GID")
+    if uid is None or os.geteuid() != 0:
+        return
+    for p in [workdir, *workdir.iterdir()]:
+        try:
+            os.chown(p, int(uid), int(gid))
+        except OSError:
+            pass
+
+
+EXIT_CODES = {"completed": 0, "failed": 1, "timeout": 3, "cancelled": 4}
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--topology", required=True)
+    ap.add_argument("--scenario", required=True)
+    ap.add_argument("--workdir", required=True)
+    args = ap.parse_args(argv)
+
+    topo = json.loads(Path(args.topology).read_text())
+    scen = json.loads(Path(args.scenario).read_text())
+
+    signal.signal(signal.SIGTERM, _on_sigterm)
+    signal.signal(signal.SIGALRM, _on_alarm)
+    signal.alarm(int(scen["duration_s"] + TIMEOUT_MARGIN_S))
+
+    from mininet.log import setLogLevel
+    setLogLevel("warning")
+
+    results, meta = Runner(topo, scen, args.workdir).run()
+    signal.alarm(0)
+    print(json.dumps({k: meta[k] for k in ("status", "error", "ping_rows", "interval_rows")}))
+    print(f"events: {[(e['t'], e['type']) for e in results['events']]}")
+    return EXIT_CODES[results["status"]]
+
+
+if __name__ == "__main__":
+    sys.exit(main())
