@@ -1,0 +1,1576 @@
+{
+ "run_id": 29,
+ "scenario_id": 3,
+ "status": "completed",
+ "outcome": "not_recovered",
+ "started_at": "2026-12-05T14:45:42.350145",
+ "completed_at": "2026-12-05T14:46:29.168587",
+ "summary": {
+  "baseline_throughput_mbps": 9.04,
+  "avg_latency_ms": 37.65,
+  "max_latency_ms": 48.6,
+  "avg_throughput_mbps": 3.26,
+  "packet_loss_pct": 67.33,
+  "pings_sent": 150,
+  "pings_lost": 101,
+  "route_switch_delay_s": 1.97,
+  "recovery_time_s": null,
+  "throughput_recovery_time_s": null
+ },
+ "error": null,
+ "scenario_name": "one-way backup (mistake)",
+ "duration_s": 30.0,
+ "schema_version": "1.0",
+ "insights": [
+  {
+   "t": 0.0,
+   "kind": "baseline",
+   "text": "Baseline: h1 reaches h2 over the normal path, set by static routes. Average round-trip time 37.6 ms, throughput 9.0 Mbps.",
+   "concept": "static_route"
+  },
+  {
+   "t": 10.05,
+   "kind": "failure",
+   "text": "t = 10.1 s: link r1-r2 was cut. The routers on that link remove the routes that used it, so packets to h2 have nowhere to go and are dropped (the router answers 'Destination Net Unreachable') until a backup route exists.",
+   "concept": "packet_loss"
+  },
+  {
+   "t": 11.008,
+   "kind": "failure",
+   "text": "t = 11.0 s: throughput fell to 0.0 Mbps; the TCP connection has no working path.",
+   "concept": "throughput_drop"
+  },
+  {
+   "t": 12.02,
+   "kind": "route_switch",
+   "text": "t = 12.0 s: after the 2.0 s failover delay, backup routes were installed: r1 \u2192 10.0.2.0/24 via 10.0.13.2.",
+   "concept": "failover_delay"
+  },
+  {
+   "t": 12.02,
+   "kind": "failed_recovery",
+   "text": "Connectivity did not recover before the run ended: no backup route back to 10.0.1.0/24 (the network of h1), so replies from h2 cannot return. Static backup routes are needed in both directions.",
+   "concept": "static_route"
+  },
+  {
+   "t": 30.0,
+   "kind": "takeaway",
+   "text": "Takeaway: 101 of 150 pings lost and no recovery. A backup path only helps if routes for it exist in both directions.",
+   "concept": null
+  }
+ ],
+ "events": [
+  {
+   "t": 0.0,
+   "type": "run_start",
+   "details": {}
+  },
+  {
+   "t": 10.05,
+   "type": "link_down",
+   "details": {
+    "link": "r1-r2"
+   }
+  },
+  {
+   "t": 12.02,
+   "type": "route_switch",
+   "details": {
+    "router": "r1",
+    "destination": "10.0.2.0/24",
+    "next_hop": "10.0.13.2"
+   }
+  },
+  {
+   "t": 31.0,
+   "type": "run_end",
+   "details": {}
+  }
+ ],
+ "metrics": [
+  {
+   "t": 0.077,
+   "kind": "ping",
+   "latency_ms": 16.3,
+   "throughput_mbps": null,
+   "packet_loss_pct": 0.0
+  },
+  {
+   "t": 0.28,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 0.483,
+   "kind": "ping",
+   "latency_ms": 29.9,
+   "throughput_mbps": null,
+   "packet_loss_pct": 0.0
+  },
+  {
+   "t": 0.684,
+   "kind": "ping",
+   "latency_ms": 41.5,
+   "throughput_mbps": null,
+   "packet_loss_pct": 0.0
+  },
+  {
+   "t": 0.886,
+   "kind": "ping",
+   "latency_ms": 31.9,
+   "throughput_mbps": null,
+   "packet_loss_pct": 0.0
+  },
+  {
+   "t": 1.008,
+   "kind": "interval",
+   "latency_ms": 29.9,
+   "throughput_mbps": 12.6,
+   "packet_loss_pct": 20.0
+  },
+  {
+   "t": 1.09,
+   "kind": "ping",
+   "latency_ms": 33.3,
+   "throughput_mbps": null,
+   "packet_loss_pct": 0.0
+  },
+  {
+   "t": 1.287,
+   "kind": "ping",
+   "latency_ms": 38.4,
+   "throughput_mbps": null,
+   "packet_loss_pct": 0.0
+  },
+  {
+   "t": 1.489,
+   "kind": "ping",
+   "latency_ms": 43.0,
+   "throughput_mbps": null,
+   "packet_loss_pct": 0.0
+  },
+  {
+   "t": 1.689,
+   "kind": "ping",
+   "latency_ms": 41.7,
+   "throughput_mbps": null,
+   "packet_loss_pct": 0.0
+  },
+  {
+   "t": 1.891,
+   "kind": "ping",
+   "latency_ms": 32.6,
+   "throughput_mbps": null,
+   "packet_loss_pct": 0.0
+  },
+  {
+   "t": 2.008,
+   "kind": "interval",
+   "latency_ms": 37.8,
+   "throughput_mbps": 9.44,
+   "packet_loss_pct": 0.0
+  },
+  {
+   "t": 2.093,
+   "kind": "ping",
+   "latency_ms": 37.8,
+   "throughput_mbps": null,
+   "packet_loss_pct": 0.0
+  },
+  {
+   "t": 2.3,
+   "kind": "ping",
+   "latency_ms": 41.3,
+   "throughput_mbps": null,
+   "packet_loss_pct": 0.0
+  },
+  {
+   "t": 2.501,
+   "kind": "ping",
+   "latency_ms": 40.7,
+   "throughput_mbps": null,
+   "packet_loss_pct": 0.0
+  },
+  {
+   "t": 2.704,
+   "kind": "ping",
+   "latency_ms": 32.1,
+   "throughput_mbps": null,
+   "packet_loss_pct": 0.0
+  },
+  {
+   "t": 2.905,
+   "kind": "ping",
+   "latency_ms": 35.2,
+   "throughput_mbps": null,
+   "packet_loss_pct": 0.0
+  },
+  {
+   "t": 3.008,
+   "kind": "interval",
+   "latency_ms": 37.42,
+   "throughput_mbps": 8.39,
+   "packet_loss_pct": 0.0
+  },
+  {
+   "t": 3.107,
+   "kind": "ping",
+   "latency_ms": 46.5,
+   "throughput_mbps": null,
+   "packet_loss_pct": 0.0
+  },
+  {
+   "t": 3.308,
+   "kind": "ping",
+   "latency_ms": 40.6,
+   "throughput_mbps": null,
+   "packet_loss_pct": 0.0
+  },
+  {
+   "t": 3.509,
+   "kind": "ping",
+   "latency_ms": 32.7,
+   "throughput_mbps": null,
+   "packet_loss_pct": 0.0
+  },
+  {
+   "t": 3.709,
+   "kind": "ping",
+   "latency_ms": 34.9,
+   "throughput_mbps": null,
+   "packet_loss_pct": 0.0
+  },
+  {
+   "t": 3.911,
+   "kind": "ping",
+   "latency_ms": 40.1,
+   "throughput_mbps": null,
+   "packet_loss_pct": 0.0
+  },
+  {
+   "t": 4.008,
+   "kind": "interval",
+   "latency_ms": 38.96,
+   "throughput_mbps": 9.44,
+   "packet_loss_pct": 0.0
+  },
+  {
+   "t": 4.116,
+   "kind": "ping",
+   "latency_ms": 48.6,
+   "throughput_mbps": null,
+   "packet_loss_pct": 0.0
+  },
+  {
+   "t": 4.314,
+   "kind": "ping",
+   "latency_ms": 46.9,
+   "throughput_mbps": null,
+   "packet_loss_pct": 0.0
+  },
+  {
+   "t": 4.515,
+   "kind": "ping",
+   "latency_ms": 33.7,
+   "throughput_mbps": null,
+   "packet_loss_pct": 0.0
+  },
+  {
+   "t": 4.716,
+   "kind": "ping",
+   "latency_ms": 35.0,
+   "throughput_mbps": null,
+   "packet_loss_pct": 0.0
+  },
+  {
+   "t": 4.919,
+   "kind": "ping",
+   "latency_ms": 38.2,
+   "throughput_mbps": null,
+   "packet_loss_pct": 0.0
+  },
+  {
+   "t": 5.008,
+   "kind": "interval",
+   "latency_ms": 40.48,
+   "throughput_mbps": 9.44,
+   "packet_loss_pct": 0.0
+  },
+  {
+   "t": 5.121,
+   "kind": "ping",
+   "latency_ms": 39.0,
+   "throughput_mbps": null,
+   "packet_loss_pct": 0.0
+  },
+  {
+   "t": 5.322,
+   "kind": "ping",
+   "latency_ms": 32.5,
+   "throughput_mbps": null,
+   "packet_loss_pct": 0.0
+  },
+  {
+   "t": 5.523,
+   "kind": "ping",
+   "latency_ms": 38.6,
+   "throughput_mbps": null,
+   "packet_loss_pct": 0.0
+  },
+  {
+   "t": 5.723,
+   "kind": "ping",
+   "latency_ms": 42.1,
+   "throughput_mbps": null,
+   "packet_loss_pct": 0.0
+  },
+  {
+   "t": 5.926,
+   "kind": "ping",
+   "latency_ms": 45.2,
+   "throughput_mbps": null,
+   "packet_loss_pct": 0.0
+  },
+  {
+   "t": 6.008,
+   "kind": "interval",
+   "latency_ms": 39.48,
+   "throughput_mbps": 9.44,
+   "packet_loss_pct": 0.0
+  },
+  {
+   "t": 6.127,
+   "kind": "ping",
+   "latency_ms": 30.3,
+   "throughput_mbps": null,
+   "packet_loss_pct": 0.0
+  },
+  {
+   "t": 6.328,
+   "kind": "ping",
+   "latency_ms": 34.9,
+   "throughput_mbps": null,
+   "packet_loss_pct": 0.0
+  },
+  {
+   "t": 6.528,
+   "kind": "ping",
+   "latency_ms": 37.9,
+   "throughput_mbps": null,
+   "packet_loss_pct": 0.0
+  },
+  {
+   "t": 6.73,
+   "kind": "ping",
+   "latency_ms": 42.8,
+   "throughput_mbps": null,
+   "packet_loss_pct": 0.0
+  },
+  {
+   "t": 6.931,
+   "kind": "ping",
+   "latency_ms": 30.7,
+   "throughput_mbps": null,
+   "packet_loss_pct": 0.0
+  },
+  {
+   "t": 7.008,
+   "kind": "interval",
+   "latency_ms": 35.32,
+   "throughput_mbps": 9.43,
+   "packet_loss_pct": 0.0
+  },
+  {
+   "t": 7.132,
+   "kind": "ping",
+   "latency_ms": 33.9,
+   "throughput_mbps": null,
+   "packet_loss_pct": 0.0
+  },
+  {
+   "t": 7.334,
+   "kind": "ping",
+   "latency_ms": 36.4,
+   "throughput_mbps": null,
+   "packet_loss_pct": 0.0
+  },
+  {
+   "t": 7.535,
+   "kind": "ping",
+   "latency_ms": 42.3,
+   "throughput_mbps": null,
+   "packet_loss_pct": 0.0
+  },
+  {
+   "t": 7.736,
+   "kind": "ping",
+   "latency_ms": 34.3,
+   "throughput_mbps": null,
+   "packet_loss_pct": 0.0
+  },
+  {
+   "t": 7.938,
+   "kind": "ping",
+   "latency_ms": 34.5,
+   "throughput_mbps": null,
+   "packet_loss_pct": 0.0
+  },
+  {
+   "t": 8.008,
+   "kind": "interval",
+   "latency_ms": 36.28,
+   "throughput_mbps": 9.43,
+   "packet_loss_pct": 0.0
+  },
+  {
+   "t": 8.139,
+   "kind": "ping",
+   "latency_ms": 40.7,
+   "throughput_mbps": null,
+   "packet_loss_pct": 0.0
+  },
+  {
+   "t": 8.341,
+   "kind": "ping",
+   "latency_ms": 43.0,
+   "throughput_mbps": null,
+   "packet_loss_pct": 0.0
+  },
+  {
+   "t": 8.541,
+   "kind": "ping",
+   "latency_ms": 32.8,
+   "throughput_mbps": null,
+   "packet_loss_pct": 0.0
+  },
+  {
+   "t": 8.743,
+   "kind": "ping",
+   "latency_ms": 37.8,
+   "throughput_mbps": null,
+   "packet_loss_pct": 0.0
+  },
+  {
+   "t": 8.945,
+   "kind": "ping",
+   "latency_ms": 40.1,
+   "throughput_mbps": null,
+   "packet_loss_pct": 0.0
+  },
+  {
+   "t": 9.008,
+   "kind": "interval",
+   "latency_ms": 38.88,
+   "throughput_mbps": 9.45,
+   "packet_loss_pct": 0.0
+  },
+  {
+   "t": 9.146,
+   "kind": "ping",
+   "latency_ms": 42.5,
+   "throughput_mbps": null,
+   "packet_loss_pct": 0.0
+  },
+  {
+   "t": 9.347,
+   "kind": "ping",
+   "latency_ms": 44.3,
+   "throughput_mbps": null,
+   "packet_loss_pct": 0.0
+  },
+  {
+   "t": 9.549,
+   "kind": "ping",
+   "latency_ms": 35.4,
+   "throughput_mbps": null,
+   "packet_loss_pct": 0.0
+  },
+  {
+   "t": 9.75,
+   "kind": "ping",
+   "latency_ms": 40.0,
+   "throughput_mbps": null,
+   "packet_loss_pct": 0.0
+  },
+  {
+   "t": 9.951,
+   "kind": "ping",
+   "latency_ms": 39.8,
+   "throughput_mbps": null,
+   "packet_loss_pct": 0.0
+  },
+  {
+   "t": 10.008,
+   "kind": "interval",
+   "latency_ms": 40.4,
+   "throughput_mbps": 7.34,
+   "packet_loss_pct": 0.0
+  },
+  {
+   "t": 10.151,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 10.351,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 10.551,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 10.751,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 10.951,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 11.008,
+   "kind": "interval",
+   "latency_ms": null,
+   "throughput_mbps": 0.0,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 11.151,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 11.351,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 11.551,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 11.751,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 11.951,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 12.008,
+   "kind": "interval",
+   "latency_ms": null,
+   "throughput_mbps": 0.0,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 12.151,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 12.351,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 12.551,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 12.751,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 12.951,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 13.008,
+   "kind": "interval",
+   "latency_ms": null,
+   "throughput_mbps": 0.0,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 13.151,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 13.351,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 13.551,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 13.751,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 13.951,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 14.008,
+   "kind": "interval",
+   "latency_ms": null,
+   "throughput_mbps": 0.0,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 14.151,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 14.351,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 14.551,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 14.751,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 14.951,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 15.008,
+   "kind": "interval",
+   "latency_ms": null,
+   "throughput_mbps": 0.0,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 15.151,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 15.351,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 15.551,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 15.751,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 15.951,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 16.008,
+   "kind": "interval",
+   "latency_ms": null,
+   "throughput_mbps": 0.0,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 16.151,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 16.351,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 16.551,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 16.751,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 16.951,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 17.008,
+   "kind": "interval",
+   "latency_ms": null,
+   "throughput_mbps": 0.0,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 17.151,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 17.351,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 17.551,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 17.751,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 17.951,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 18.008,
+   "kind": "interval",
+   "latency_ms": null,
+   "throughput_mbps": 0.0,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 18.151,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 18.351,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 18.551,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 18.751,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 18.951,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 19.008,
+   "kind": "interval",
+   "latency_ms": null,
+   "throughput_mbps": 0.0,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 19.151,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 19.351,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 19.551,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 19.751,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 19.951,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 20.008,
+   "kind": "interval",
+   "latency_ms": null,
+   "throughput_mbps": 0.0,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 20.151,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 20.351,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 20.551,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 20.751,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 20.951,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 21.008,
+   "kind": "interval",
+   "latency_ms": null,
+   "throughput_mbps": 0.0,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 21.151,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 21.351,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 21.551,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 21.751,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 21.951,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 22.008,
+   "kind": "interval",
+   "latency_ms": null,
+   "throughput_mbps": 0.0,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 22.151,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 22.351,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 22.551,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 22.751,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 22.951,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 23.008,
+   "kind": "interval",
+   "latency_ms": null,
+   "throughput_mbps": 0.0,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 23.151,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 23.351,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 23.551,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 23.751,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 23.951,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 24.008,
+   "kind": "interval",
+   "latency_ms": null,
+   "throughput_mbps": 0.0,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 24.151,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 24.351,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 24.551,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 24.751,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 24.951,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 25.008,
+   "kind": "interval",
+   "latency_ms": null,
+   "throughput_mbps": 0.0,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 25.151,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 25.351,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 25.551,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 25.751,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 25.951,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 26.008,
+   "kind": "interval",
+   "latency_ms": null,
+   "throughput_mbps": 0.0,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 26.151,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 26.351,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 26.551,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 26.751,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 26.951,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 27.008,
+   "kind": "interval",
+   "latency_ms": null,
+   "throughput_mbps": 0.0,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 27.151,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 27.351,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 27.551,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 27.751,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 27.951,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 28.018,
+   "kind": "interval",
+   "latency_ms": null,
+   "throughput_mbps": 0.0,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 28.151,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 28.351,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 28.551,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 28.751,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 28.951,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 29.018,
+   "kind": "interval",
+   "latency_ms": null,
+   "throughput_mbps": 0.0,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 29.151,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 29.351,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 29.551,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 29.751,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  },
+  {
+   "t": 29.951,
+   "kind": "ping",
+   "latency_ms": null,
+   "throughput_mbps": null,
+   "packet_loss_pct": 100.0
+  }
+ ],
+ "topology_snapshot": {
+  "schema_version": "1.0",
+  "name": "demo-9node",
+  "description": "Demo routed topology: h1,h3 - s1 - r1 and h2,h4 - s2 - r2. Primary path r1-r2, backup path r1-r3-r2.",
+  "nodes": [
+   {
+    "id": "h1",
+    "type": "host",
+    "interfaces": [
+     {
+      "name": "h1-eth0",
+      "ip": "10.0.1.1/24"
+     }
+    ],
+    "default_gateway": "10.0.1.254"
+   },
+   {
+    "id": "h3",
+    "type": "host",
+    "interfaces": [
+     {
+      "name": "h3-eth0",
+      "ip": "10.0.1.3/24"
+     }
+    ],
+    "default_gateway": "10.0.1.254"
+   },
+   {
+    "id": "h2",
+    "type": "host",
+    "interfaces": [
+     {
+      "name": "h2-eth0",
+      "ip": "10.0.2.2/24"
+     }
+    ],
+    "default_gateway": "10.0.2.254"
+   },
+   {
+    "id": "h4",
+    "type": "host",
+    "interfaces": [
+     {
+      "name": "h4-eth0",
+      "ip": "10.0.2.4/24"
+     }
+    ],
+    "default_gateway": "10.0.2.254"
+   },
+   {
+    "id": "s1",
+    "type": "switch"
+   },
+   {
+    "id": "s2",
+    "type": "switch"
+   },
+   {
+    "id": "r1",
+    "type": "router",
+    "interfaces": [
+     {
+      "name": "r1-eth0",
+      "ip": "10.0.1.254/24"
+     },
+     {
+      "name": "r1-eth1",
+      "ip": "10.0.12.1/30"
+     },
+     {
+      "name": "r1-eth2",
+      "ip": "10.0.13.1/30"
+     }
+    ],
+    "routes": [
+     {
+      "destination": "10.0.2.0/24",
+      "next_hop": "10.0.12.2"
+     }
+    ]
+   },
+   {
+    "id": "r2",
+    "type": "router",
+    "interfaces": [
+     {
+      "name": "r2-eth0",
+      "ip": "10.0.2.254/24"
+     },
+     {
+      "name": "r2-eth1",
+      "ip": "10.0.12.2/30"
+     },
+     {
+      "name": "r2-eth2",
+      "ip": "10.0.23.2/30"
+     }
+    ],
+    "routes": [
+     {
+      "destination": "10.0.1.0/24",
+      "next_hop": "10.0.12.1"
+     }
+    ]
+   },
+   {
+    "id": "r3",
+    "type": "router",
+    "interfaces": [
+     {
+      "name": "r3-eth0",
+      "ip": "10.0.13.2/30"
+     },
+     {
+      "name": "r3-eth1",
+      "ip": "10.0.23.1/30"
+     }
+    ],
+    "routes": [
+     {
+      "destination": "10.0.1.0/24",
+      "next_hop": "10.0.13.1"
+     },
+     {
+      "destination": "10.0.2.0/24",
+      "next_hop": "10.0.23.2"
+     }
+    ]
+   }
+  ],
+  "links": [
+   {
+    "id": "h1-s1",
+    "node_a": "h1",
+    "intf_a": "h1-eth0",
+    "node_b": "s1",
+    "bandwidth_mbps": 100.0
+   },
+   {
+    "id": "h3-s1",
+    "node_a": "h3",
+    "intf_a": "h3-eth0",
+    "node_b": "s1",
+    "bandwidth_mbps": 100.0
+   },
+   {
+    "id": "s1-r1",
+    "node_a": "s1",
+    "node_b": "r1",
+    "intf_b": "r1-eth0",
+    "bandwidth_mbps": 100.0
+   },
+   {
+    "id": "h2-s2",
+    "node_a": "h2",
+    "intf_a": "h2-eth0",
+    "node_b": "s2",
+    "bandwidth_mbps": 100.0
+   },
+   {
+    "id": "h4-s2",
+    "node_a": "h4",
+    "intf_a": "h4-eth0",
+    "node_b": "s2",
+    "bandwidth_mbps": 100.0
+   },
+   {
+    "id": "s2-r2",
+    "node_a": "s2",
+    "node_b": "r2",
+    "intf_b": "r2-eth0",
+    "bandwidth_mbps": 100.0
+   },
+   {
+    "id": "r1-r2",
+    "node_a": "r1",
+    "intf_a": "r1-eth1",
+    "node_b": "r2",
+    "intf_b": "r2-eth1",
+    "bandwidth_mbps": 10.0,
+    "delay_ms": 5.0
+   },
+   {
+    "id": "r1-r3",
+    "node_a": "r1",
+    "intf_a": "r1-eth2",
+    "node_b": "r3",
+    "intf_b": "r3-eth0",
+    "bandwidth_mbps": 10.0,
+    "delay_ms": 10.0
+   },
+   {
+    "id": "r3-r2",
+    "node_a": "r3",
+    "intf_a": "r3-eth1",
+    "node_b": "r2",
+    "intf_b": "r2-eth2",
+    "bandwidth_mbps": 10.0,
+    "delay_ms": 10.0
+   }
+  ]
+ },
+ "scenario_snapshot": {
+  "schema_version": "1.0",
+  "name": "one-way backup (mistake)",
+  "description": "Same failure as 'r1-r2 link failure', but the backup route is installed only on r1. Requests reach h2 via r3, but r2 still has no route back to 10.0.1.0/24, so replies are lost: the network does not recover. Shows why static backup routes are needed in both directions.",
+  "duration_s": 30.0,
+  "traffic": {
+   "ping": {
+    "src": "h1",
+    "dst": "h2",
+    "interval_s": 0.2
+   },
+   "iperf": {
+    "client": "h3",
+    "server": "h4",
+    "interval_s": 1.0
+   }
+  },
+  "type": "link_failure",
+  "target_link": "r1-r2",
+  "failure_at_s": 10.0,
+  "failover_delay_s": 2.0,
+  "backup_routes": [
+   {
+    "destination": "10.0.2.0/24",
+    "next_hop": "10.0.13.2",
+    "router": "r1"
+   }
+  ]
+ }
+}
