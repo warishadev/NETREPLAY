@@ -11,7 +11,7 @@ from app.api.serializers import (event_out, metric_out, run_full_out, run_list_o
 from app.database.session import get_db
 from app.models import tables
 from app.services import run_manager
-from app.services.validation import ScenarioTopologyError
+from app.services.validation import ScenarioTopologyError, TopologyGraphError
 
 router = APIRouter(tags=["runs"])
 
@@ -39,6 +39,9 @@ def create_run(scenario_id: int, db=Depends(get_db)):
         run = run_manager.start_run(db, scenario, topology)
     except run_manager.Busy:
         raise HTTPException(409, "another run is in progress; try again when it finishes")
+    except TopologyGraphError as exc:
+        raise HTTPException(422, {"message": "the topology would not work",
+                                  "problems": [{"field": None, "message": p} for p in exc.problems]})
     except ScenarioTopologyError as exc:
         raise HTTPException(422, {"message": "scenario does not fit its topology",
                                   "problems": [{"field": None, "message": p} for p in exc.problems]})

@@ -1,4 +1,4 @@
-# NETREPLAY API (v0.3, week 3)
+# NETREPLAY API (v0.4, week 4)
 
 Base URL: `http://127.0.0.1:8000` · interactive docs at `/docs`. JSON shapes follow
 `docs/schemas.md` (schema v1). CORS allows the frontend at `localhost:5173`.
@@ -7,16 +7,32 @@ Base URL: `http://127.0.0.1:8000` · interactive docs at `/docs`. JSON shapes fo
 |---|---|---|
 | `GET /health` | `{status, runner}` (runner = `mininet` or `fake`) | |
 | `GET /topologies` | List: `[{id, name, description, topology_json, created_at}]` | |
+| `POST /topologies/validate` | Check a topology without saving (editor): `{valid, message, problems}`; always 200 | |
+| `POST /topologies` | Body = a topology (schema v1). Schema + network checks; returns the saved topology (201) | 409 name taken, 422 |
 | `GET /topologies/{id}` | One topology | 404 |
+| `PUT /topologies/{id}` | Replace a topology. Refused if any of its scenarios would stop working | 404, 409 `{message, problems:[{field: "scenario '…'", message}]}`, 422 |
+| `DELETE /topologies/{id}` | Delete (only when it has no scenarios) | 404, 409 |
 | `GET /topologies/{id}/scenarios` | Scenarios of a topology: `[{id, topology_id, name, description, scenario_json, created_at}]` | 404 |
-| `POST /topologies/{id}/scenarios` | Body = a scenario JSON (schema v1). Validated against the schema and the topology; returns the saved scenario (201) | 404, 422 `{message, problems:[{field, message}]}` |
+| `POST /topologies/{id}/scenarios/validate` | Check a scenario without saving: `{valid, message, problems, warnings, paths}`; `paths` = hop-by-hop routes before/after the event, e.g. `"after: h1 → h2": "h1 → r1 → r3 → r2 → h2"`; always 200 | 404 |
+| `POST /topologies/{id}/scenarios` | Body = a scenario JSON (schema v1). Validated against the schema and the topology; returns the saved scenario + `warnings` (201) | 404, 422 `{message, problems:[{field, message}]}` |
 | `GET /scenarios/{id}` | One scenario | 404 |
+| `PUT /scenarios/{id}` | Replace a scenario (past runs keep their snapshot) | 404, 422 |
+| `DELETE /scenarios/{id}` | Delete (only when it has no runs) | 404, 409 |
 | `POST /scenarios/{id}/runs` | Start a run; returns at once `{run_id, status: "pending"}` (202) | 404, 409 busy, 422 |
 | `GET /runs/{id}/status` | Small shape for polling every ~1 s: `{run_id, scenario_id, status, outcome, started_at, completed_at, summary, error}` | 404 |
 | `GET /runs?scenario_id=` | Runs, newest first: status shape + `scenario_name`, `duration_s` | |
 | `GET /runs/{id}` | Full run: status shape + `scenario_name, duration_s, insights, events, metrics, topology_snapshot, scenario_snapshot` | 404 |
 | `GET /runs/{id}/events` | `[{t, type, details}]` | 404 |
 | `GET /runs/{id}/metrics?kind=interval\|ping` | `[{t, kind, latency_ms, throughput_mbps, packet_loss_pct}]` | 404, 422 bad kind |
+
+## Validation (app/services/validation.py)
+
+| Layer | Examples | Result |
+|---|---|---|
+| Schema v1 | node names `[a-z0-9_-]{1,8}`, interface names ≤ 15 chars, ≤ 12 nodes, link bandwidth/delay/loss ranges, unknown fields | 422 |
+| Network | split network, loop made only of switches, gateway or next hop that no node owns | 422 |
+| Scenario paths **before** the event | forward or return path missing, routing loop, host without gateway | 422 |
+| Scenario paths **after** the event | backup routes that do not restore both directions | `warnings` (run allowed, expected not to recover) |
 
 Run status: `pending → running → completed | failed | timeout | cancelled`.
 Outcome (after processing): `recovered | not_recovered | incomplete`.

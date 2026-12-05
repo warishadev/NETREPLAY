@@ -23,7 +23,7 @@ from app.database.session import SessionLocal
 from app.models import tables
 from app.schemas import RunResults, ScenarioAdapter, Topology
 from app.services.processor import process
-from app.services.validation import validate_scenario_for_topology
+from app.services.validation import validate_scenario_for_topology, validate_topology
 
 log = logging.getLogger("netreplay.runs")
 
@@ -68,7 +68,8 @@ def start_run(db, scenario_row, topology_row):
     """Validate, create the run row, and start it in a background thread."""
     topology = Topology.model_validate(topology_row.topology_json)
     scenario = ScenarioAdapter.validate_python(scenario_row.scenario_json)
-    validate_scenario_for_topology(scenario, topology)
+    validate_topology(topology)  # raises TopologyGraphError
+    validate_scenario_for_topology(scenario, topology)  # warnings are fine, errors raise
 
     # Wait briefly: a run that has just saved its results releases the lock
     # a few milliseconds later. A run still in progress keeps it.
