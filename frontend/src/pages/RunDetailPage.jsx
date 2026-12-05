@@ -74,9 +74,13 @@ function FinishedRun({ run }) {
           </>
         )}
       </div>
-      {run.error && (
-        <div className="error-box">
-          {run.status === "completed" ? "Note" : "This run did not finish normally"}: {run.error}
+      {run.error && run.status === "completed" && <div className="note-box">Note: {run.error}</div>}
+      {run.status !== "completed" && (
+        <div className="error-box" role="alert">
+          <b>This run did not finish normally ({run.status}).</b>
+          {run.error && <p>{run.error}</p>}
+          <p>Run it again from its topology page. If it keeps failing, run <code>sudo mn -c</code>, restart the
+            backend, and see the troubleshooting table in docs/vm-setup.md.</p>
         </div>
       )}
 

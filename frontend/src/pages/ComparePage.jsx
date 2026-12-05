@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { exportUrl, getCompare, isMock, listRuns } from "../api/client.js";
 import { useAsync } from "../lib/useAsync.js";
-import { ErrorBox, Loading } from "../components/Status.jsx";
+import { Empty, ErrorBox, Loading } from "../components/Status.jsx";
 import OverlayChart from "../components/charts/OverlayChart.jsx";
 import { OutcomeBadge } from "./RunDetailPage.jsx";
 
@@ -40,6 +40,17 @@ export default function ComparePage() {
   if (runs.loading) return <Loading />;
   if (runs.error) return <ErrorBox error={runs.error} />;
   const finished = runs.data.filter((r) => FINISHED.includes(r.status));
+  if (finished.length < 2) {
+    return (
+      <section>
+        <h1>Compare runs</h1>
+        <Empty title="You need two finished runs to compare" to="/topologies" action="Run a scenario">
+          {finished.length === 1 ? "There is one so far." : "There are none yet."} Tip: run the same
+          scenario twice, or the same failure with a different failover delay.
+        </Empty>
+      </section>
+    );
+  }
 
   return (
     <section>

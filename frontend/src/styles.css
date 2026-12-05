@@ -232,3 +232,12 @@ code.intf { width: 78px; display: inline-block; }
 .paths td:first-child { white-space: nowrap; color: var(--muted); }
 .paths tr.is-broken code { color: var(--down); }
 .editor-preview { background: var(--panel); border-radius: 10px; }
+
+/* Week 5 polish */
+.empty { background: var(--panel); border: 1px dashed #b9c0cc; border-radius: 10px; padding: 18px 20px; }
+.empty p { margin: 4px 0 10px; }
+.note-box { background: #fff7e0; color: #5c4200; padding: 10px 14px; border-radius: 8px; margin: 8px 0; }
+.error-box p { margin: 6px 0 0; }
+.error-box pre { background: #fff; color: var(--text); padding: 8px 10px; border-radius: 6px; overflow-x: auto; }
+.howto { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px 12px 34px; margin: 0 0 16px; }
+.howto li { margin: 4px 0; }

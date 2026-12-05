@@ -29,6 +29,7 @@ From `load_examples --run` on 2026-12-05, plus `test_paths.py` for the throughpu
 | 13 | parallel-links | recovered | 2.56 s | never | 15/150 | 9.4 → 1.85 Mbps |
 | 14 | router-ring | recovered | 2.12 s | 2.97 s | 10/150 | 9.3 → 9.1 Mbps |
 | 15 | **Throughput may never return to 80% of normal** when the backup path has less capacity (runs 12 and 13). Not a bug, but nothing explained it. | Fixed: new insight rule ("throughput settled at 1.9 Mbps, 19% of normal: the backup path has less capacity") and a note on the Compare page. |
+| 16 | **One-way scenario runs can stall for 25–40 s at the end** (intermittent). The stall starts when iperf3 is force-stopped at duration + 3 s while its TCP connection is stuck (data in flight that can never be acknowledged, because replies have no route back). The whole runner stops making progress, but the process is not in the stopped state (a watchdog checking every 0.5 s never saw it stopped), so it is not job control. | Contained, cause not fully known: results are always correct (events and measurements are saved while running; a late shutdown after the traffic finished counts as completed; the backend rebuilds results if the runner never writes them). Only the run's duration grows (up to ~70 s). The UI says "taking longer than usual". The demo shows this scenario from a recorded run. |
 
 "Never" is correct for runs 12 and 13: their backup paths carry less than 80% of
 the primary path's throughput, so the 80% threshold cannot be reached (finding 15).

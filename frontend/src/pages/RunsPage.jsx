@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { listRuns } from "../api/client.js";
 import { useAsync } from "../lib/useAsync.js";
-import { ErrorBox, Loading } from "../components/Status.jsx";
+import { Empty, ErrorBox, Loading } from "../components/Status.jsx";
 import { OutcomeBadge } from "./RunDetailPage.jsx";
 
 export default function RunsPage() {
@@ -15,7 +15,9 @@ export default function RunsPage() {
     <section>
       <h1>Runs <button className="secondary small" onClick={() => setRefresh((r) => r + 1)}>Refresh</button></h1>
       {data.length === 0 ? (
-        <p className="muted">No runs yet.</p>
+        <Empty title="No runs yet" to="/topologies" action="Choose a topology to run">
+          Runs appear here once you start one from a topology page.
+        </Empty>
       ) : (
         <table className="list">
           <thead>

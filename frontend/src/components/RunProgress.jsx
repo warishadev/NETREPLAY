@@ -59,6 +59,13 @@ export default function RunProgress({ runId, duration, onDone }) {
         The network is built, traffic runs for {duration ?? "?"} s with the scenario's failure,
         then results are measured and explained. This page updates by itself.
       </p>
+      {elapsed > expected + 5 && (
+        <p className="note-box">
+          Taking longer than usual. The measurements are usually already complete; the network is being
+          shut down. A scenario where replies have no way back (like the one-way backup) can take up to
+          about 70 s. The page will update by itself.
+        </p>
+      )}
       {error && <p className="error-box">Lost contact with the API: {error.message}. Retrying…</p>}
     </div>
   );

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { getTopology, isMock, listScenarios, startRun } from "../api/client.js";
 import { useAsync } from "../lib/useAsync.js";
-import { ErrorBox, Loading } from "../components/Status.jsx";
+import { Empty, ErrorBox, Loading } from "../components/Status.jsx";
 import TopologyView from "../components/TopologyView.jsx";
 import ScenarioPanel from "../components/ScenarioPanel.jsx";
 
@@ -48,8 +48,13 @@ export default function TopologyDetailPage() {
           {selectedId && <Link to={`/topologies/${id}/scenarios/new?from=${selectedId}`}>Duplicate this scenario</Link>}
         </div>
       )}
-      <ScenarioPanel scenarios={scens.data} selectedId={selectedId} onSelect={setSelectedId}
-                     onRun={handleRun} running={starting} />
+      {scens.data.length === 0 ? (
+        <Empty title="No scenarios for this topology yet" to={isMock ? null : `/topologies/${id}/scenarios/new`}
+               action="+ New scenario">A scenario says which link fails, when, and which backup routes are installed.</Empty>
+      ) : (
+        <ScenarioPanel scenarios={scens.data} selectedId={selectedId} onSelect={setSelectedId}
+                       onRun={handleRun} running={starting} />
+      )}
       {runError && <div className="error-box">{runError}</div>}
       <TopologyView topology={t} highlightLinks={target} />
       {target.length > 0 && <p className="muted">Highlighted: the link this scenario cuts.</p>}
