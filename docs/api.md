@@ -24,6 +24,11 @@ Base URL: `http://127.0.0.1:8000` · interactive docs at `/docs`. JSON shapes fo
 | `GET /runs/{id}` | Full run: status shape + `scenario_name, duration_s, insights, events, metrics, topology_snapshot, scenario_snapshot` | 404 |
 | `GET /runs/{id}/events` | `[{t, type, details}]` | 404 |
 | `GET /runs/{id}/metrics?kind=interval\|ping` | `[{t, kind, latency_ms, throughput_mbps, packet_loss_pct}]` | 404, 422 bad kind |
+| `GET /runs/{id}/export.json` | Download the full run (results v1 shape + snapshots) | 404 |
+| `GET /runs/{id}/metrics.csv?kind=` | Download metric rows as CSV | 404 |
+| `GET /runs/{id}/events.csv` | Download events as CSV | 404 |
+| `GET /compare?a=&b=` | Compare two finished runs: `runs` (headers), `same_topology`, `same_scenario`, `same_scenario_id`, `differences.topology/.scenario` (`[{item, a, b}]`, from each run's snapshots), `metrics` (`[{key, label, unit, a, b, delta, better: "a"\|"b"\|null}]`, within 5% = no winner), `notes` (sentences), `intervals.a/.b` (1 s rows for overlay charts) | 404, 409 still running, 422 same run |
+| `GET /compare.csv?a=&b=` | The comparison as CSV (metrics, outcomes, differences) | as above |
 
 ## Validation (app/services/validation.py)
 
@@ -37,6 +42,8 @@ Base URL: `http://127.0.0.1:8000` · interactive docs at `/docs`. JSON shapes fo
 Run status: `pending → running → completed | failed | timeout | cancelled`.
 Outcome (after processing): `recovered | not_recovered | incomplete`.
 `error` is a readable message when a run failed (e.g. sudoers rule missing).
+
+CSV cells starting with `= + - @` are prefixed with `'` so spreadsheets never run them as formulas.
 
 ## Running without Mininet (frontend work)
 

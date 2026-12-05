@@ -21,13 +21,17 @@ python -m scripts.load_examples --run    # also run each one and print the resul
 
 ### Results on the VM
 
-(filled in from `load_examples --run`)
+From `load_examples --run` on 2026-12-05, plus `test_paths.py` for the throughput of each path.
 
-| Run | Topology | Outcome | Recovery | Throughput back to 80% | Pings lost | Avg throughput |
+| Run | Topology | Outcome | Recovery | Throughput back to 80% | Pings lost | Primary → backup throughput |
 |---|---|---|---|---|---|---|
-| | parallel-links | | | | | |
-| | router-ring | | | | | |
-| | campus-11 | | | | | |
+| 12 | campus-11 (0.5 s failover) | recovered | 0.50 s | never | 2/150 | 17.1 → 9.1 Mbps |
+| 13 | parallel-links | recovered | 2.56 s | never | 15/150 | 9.4 → 1.85 Mbps |
+| 14 | router-ring | recovered | 2.12 s | 2.97 s | 10/150 | 9.3 → 9.1 Mbps |
+| 15 | **Throughput may never return to 80% of normal** when the backup path has less capacity (runs 12 and 13). Not a bug, but nothing explained it. | Fixed: new insight rule ("throughput settled at 1.9 Mbps, 19% of normal: the backup path has less capacity") and a note on the Compare page. |
+
+"Never" is correct for runs 12 and 13: their backup paths carry less than 80% of
+the primary path's throughput, so the 80% threshold cannot be reached (finding 15).
 
 ## Findings
 

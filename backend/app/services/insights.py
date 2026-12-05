@@ -135,6 +135,17 @@ def generate(results, scenario, topology=None):
                     "text": text})
 
         tr = s.get("throughput_recovery_time_s")
+        if down and tr is None and base:
+            later = [m["throughput_mbps"] for m in intervals
+                     if m["t"] > rec["t"] + 2.0 and m["throughput_mbps"] is not None]
+            settled = sum(later) / len(later) if later else None
+            if settled is not None and settled < 0.8 * base:
+                out.append({
+                    "t": min(rec["t"] + 3.0, duration), "kind": "recovery", "concept": "throughput_drop",
+                    "text": f"After recovery, throughput settled at {_f(settled)} Mbps, "
+                            f"{_f(100 * settled / base, 0)}% of the {_f(base)} Mbps before the failure: the "
+                            "backup path has less capacity, so throughput never got back to 80% of normal.",
+                })
         if down and tr is not None and rt is not None and tr - rt >= 1.5:
             t_tp = min(ref_t + tr, duration)
             out.append({

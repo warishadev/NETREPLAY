@@ -1,8 +1,10 @@
 """Runs: start, poll, list, fetch (with events and metrics)."""
 
+import json
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from fastapi.encoders import jsonable_encoder
 from pydantic import ValidationError
 from sqlalchemy import select
 
@@ -11,6 +13,7 @@ from app.api.serializers import (event_out, metric_out, run_full_out, run_list_o
 from app.database.session import get_db
 from app.models import tables
 from app.services import run_manager
+from app.services.export import events_csv, metrics_csv
 from app.services.validation import ScenarioTopologyError, TopologyGraphError
 
 router = APIRouter(tags=["runs"])
@@ -66,15 +69,47 @@ def get_run_status(run_id: int, db=Depends(get_db)):
     return run_status_out(_run_or_404(db, run_id))
 
 
-@router.get("/runs/{run_id}")
-def get_run(run_id: int, db=Depends(get_db)):
-    """Full run: status, summary, insights, events, metrics and snapshots."""
+def load_full_run(db, run_id: int) -> dict:
+    """The full run dict (GET /runs/{id} shape); 404 if missing."""
     run = _run_or_404(db, run_id)
     events = db.scalars(select(tables.Event).where(tables.Event.run_id == run_id)
                         .order_by(tables.Event.timestamp, tables.Event.id))
     metrics = db.scalars(select(tables.Metric).where(tables.Metric.run_id == run_id)
                          .order_by(tables.Metric.timestamp, tables.Metric.id))
     return run_full_out(run, _scenario_name(db, run), events, metrics)
+
+
+@router.get("/runs/{run_id}")
+def get_run(run_id: int, db=Depends(get_db)):
+    """Full run: status, summary, insights, events, metrics and snapshots."""
+    return load_full_run(db, run_id)
+
+
+def _download(content: str, media: str, filename: str) -> Response:
+    return Response(content, media_type=media,
+                    headers={"Content-Disposition": f'attachment; filename="{filename}"'})
+
+
+@router.get("/runs/{run_id}/export.json")
+def export_run_json(run_id: int, db=Depends(get_db)):
+    """The whole run as a JSON file (results v1 shape + snapshots)."""
+    body = json.dumps(jsonable_encoder(load_full_run(db, run_id)), indent=1)
+    return _download(body, "application/json", f"netreplay-run-{run_id}.json")
+
+
+@router.get("/runs/{run_id}/metrics.csv")
+def export_run_metrics_csv(run_id: int, kind: Literal["ping", "interval"] | None = Query(None),
+                           db=Depends(get_db)):
+    run = load_full_run(db, run_id)
+    rows = [m for m in run["metrics"] if kind is None or m["kind"] == kind]
+    suffix = f"-{kind}" if kind else ""
+    return _download(metrics_csv(rows), "text/csv", f"netreplay-run-{run_id}-metrics{suffix}.csv")
+
+
+@router.get("/runs/{run_id}/events.csv")
+def export_run_events_csv(run_id: int, db=Depends(get_db)):
+    run = load_full_run(db, run_id)
+    return _download(events_csv(run["events"]), "text/csv", f"netreplay-run-{run_id}-events.csv")
 
 
 @router.get("/runs/{run_id}/events")
