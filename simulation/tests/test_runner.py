@@ -93,3 +93,37 @@ def test_hung_traffic_tool_is_stopped_at_the_deadline(tmp_path):
     assert results["status"] == "completed"
     assert results["events"][-1]["type"] == "run_end"
     assert took < 4 + 3 + 4  # duration + HARD_STOP_S + stop margin
+
+
+def test_results_can_be_rebuilt_from_the_run_folder(tmp_path):
+    """If the runner freezes at shutdown, the backend rebuilds the same results."""
+    from results_io import rebuild_from_workdir
+
+    topo = json.loads((ROOT / "data/samples/demo_topology.json").read_text())
+    FakeNetwork.workdir = tmp_path
+    original, _ = Runner(topo, scenario(), tmp_path, network_cls=FakeNetwork).run()
+    assert (tmp_path / "events.jsonl").exists() and (tmp_path / "start.json").exists()
+
+    (tmp_path / "results.json").unlink()  # as if the runner froze before writing it
+    rebuilt = rebuild_from_workdir(tmp_path, scenario())
+    assert rebuilt["status"] == "completed"
+    assert rebuilt["metrics"] == original["metrics"]
+    assert [e["type"] for e in rebuilt["events"]] == [e["type"] for e in original["events"]]
+
+
+def test_rebuild_adds_run_end_when_missing(tmp_path):
+    from results_io import rebuild_from_workdir
+
+    topo = json.loads((ROOT / "data/samples/demo_topology.json").read_text())
+    FakeNetwork.workdir = tmp_path
+    Runner(topo, scenario(), tmp_path, network_cls=FakeNetwork).run()
+    lines = (tmp_path / "events.jsonl").read_text().splitlines()
+    (tmp_path / "events.jsonl").write_text("\n".join(l for l in lines if "run_end" not in l) + "\n")
+    rebuilt = rebuild_from_workdir(tmp_path, scenario())
+    assert rebuilt["events"][-1]["type"] == "run_end"
+    assert "did not shut down cleanly" in rebuilt["events"][-1]["details"]["note"]
+
+
+def test_no_start_file_means_nothing_to_rebuild(tmp_path):
+    from results_io import rebuild_from_workdir
+    assert rebuild_from_workdir(tmp_path, scenario()) is None

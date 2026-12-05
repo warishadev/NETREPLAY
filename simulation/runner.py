@@ -23,6 +23,7 @@ A results.json is written in every case, with whatever was measured.
 """
 
 import argparse
+import faulthandler
 import json
 import os
 import signal
@@ -32,7 +33,7 @@ import time
 import traceback
 from pathlib import Path
 
-from parsers import iperf_error, parse_iperf, parse_ping
+from results_io import build_results
 
 PING_INTERVAL_S = 0.2
 HARD_STOP_S = 3  # traffic tools are killed at duration + this, no matter what
@@ -85,7 +86,12 @@ class Runner:
             time.sleep(delay)
 
     def event(self, etype, **details):
-        self.events.append({"t": self.now(), "type": etype, "details": details})
+        e = {"t": self.now(), "type": etype, "details": details}
+        self.events.append(e)
+        # Written at once, so the backend can rebuild the results if the
+        # runner later fails to shut down (see results_io.rebuild_from_workdir).
+        with open(self.workdir / "events.jsonl", "a") as f:
+            f.write(json.dumps(e) + "\n")
         self.log(f"event {etype} {details if details else ''}")
 
     def log(self, msg):
@@ -159,6 +165,8 @@ class Runner:
             hard + ["iperf3", "-c", self.net.host_ip(srv), "-t", str(int(dur)), "-i", "1",
                     "-f", "m", "--forceflush"],
             stdin=subprocess.DEVNULL, stdout=iperf_out, stderr=subprocess.STDOUT))
+        (self.workdir / "start.json").write_text(json.dumps({
+            "t0_wall": self.t0_wall, "ping_offset_s": self.ping_offset, "iperf_offset_s": self.iperf_offset}))
         self.log(f"traffic started: ping {ping_src}->{ping_dst}, iperf3 {cli}->{srv}")
 
     @staticmethod
@@ -192,6 +200,11 @@ class Runner:
     # ---- main ----
     def run(self):
         status, error = "completed", None
+        (self.workdir / "events.jsonl").unlink(missing_ok=True)
+        # If the runner is still busy 15 s after the run should have ended,
+        # write every thread's Python stack to the log (diagnosis of hangs).
+        faulthandler.dump_traceback_later(self.scen["duration_s"] + HARD_STOP_S + 20, repeat=True,
+                                          file=sys.stderr)
         self.net = self.network_cls(self.topo)
         try:
             self.log("starting network")
@@ -223,56 +236,19 @@ class Runner:
                 self.net.stop()
             except Exception:  # noqa: BLE001
                 traceback.print_exc()
+        faulthandler.cancel_dump_traceback_later()
         self.log(f"finished: {status}")
         return self.write_results(status, error)
 
     def write_results(self, status, error):
         raw_ping = (self.workdir / "ping.txt").read_text() if (self.workdir / "ping.txt").exists() else ""
         raw_iperf = (self.workdir / "iperf.txt").read_text() if (self.workdir / "iperf.txt").exists() else ""
-        duration = self.scen["duration_s"]
-        limit = duration + 1.0
-
-        metrics = []
-        if self.t0_wall is not None:
-            interval = self.scen["traffic"]["ping"].get("interval_s", PING_INTERVAL_S)
-            for r in parse_ping(raw_ping, self.t0_wall, interval):
-                if r["t"] <= limit:
-                    lost = r["rtt_ms"] is None
-                    metrics.append({"t": r["t"], "kind": "ping", "latency_ms": r["rtt_ms"],
-                                    "throughput_mbps": None, "packet_loss_pct": 100.0 if lost else 0.0})
-            for r in parse_iperf(raw_iperf, self.iperf_offset):
-                if r["t"] <= limit:
-                    metrics.append({"t": r["t"], "kind": "interval", "latency_ms": None,
-                                    "throughput_mbps": r["mbps"], "packet_loss_pct": None})
-        metrics.sort(key=lambda m: (m["t"], m["kind"] == "interval"))
-
-        if error is None and iperf_error(raw_iperf):
-            error = iperf_error(raw_iperf)  # traffic problem, run itself completed
-
-        events = sorted(self.events, key=lambda e: e["t"])
-        for e in events:
-            e["t"] = max(0.0, min(e["t"], limit))
-        results = {
-            "schema_version": "1.0",
-            "run_id": None,
-            "status": status,
-            "outcome": None,
-            "duration_s": duration,
-            "events": events,
-            "metrics": metrics,
-            "summary": None,
-            "insights": [],
-            "raw": {"ping": raw_ping, "iperf": raw_iperf},
-        }
-        meta = {
-            "status": status,
-            "error": error,
-            "t0_wall": self.t0_wall,
-            "ping_offset_s": self.ping_offset,
-            "iperf_offset_s": self.iperf_offset,
-            "ping_rows": sum(m["kind"] == "ping" for m in metrics),
-            "interval_rows": sum(m["kind"] == "interval" for m in metrics),
-        }
+        results, counts, iperf_err = build_results(self.scen, status, self.events, self.t0_wall,
+                                                   self.iperf_offset, raw_ping, raw_iperf)
+        if error is None and iperf_err:
+            error = iperf_err  # traffic problem, run itself completed
+        meta = {"status": status, "error": error, "t0_wall": self.t0_wall,
+                "ping_offset_s": self.ping_offset, "iperf_offset_s": self.iperf_offset, **counts}
         (self.workdir / "results.json").write_text(json.dumps(results, indent=1))
         (self.workdir / "meta.json").write_text(json.dumps(meta, indent=1))
         _give_back_to_sudo_user(self.workdir, self.created_dirs)

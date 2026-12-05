@@ -93,3 +93,37 @@ def test_failed_runner_is_reported(client, monkeypatch):
 def test_not_found(client):
     assert client.post("/scenarios/999/runs").status_code == 404
     assert client.get("/runs/999").status_code == 404
+
+
+def test_frozen_runner_results_are_rebuilt(client, monkeypatch, tmp_path_factory):
+    """Runner leaves measurements + events but never writes results.json."""
+    import json as _json
+    import shutil
+
+    root = Path(__file__).resolve().parents[2]
+    sys.path.insert(0, str(root / "simulation"))
+    sys.path.insert(0, str(root / "simulation" / "tests"))
+    from fake_network import FakeNetwork
+    from runner import Runner
+
+    made = tmp_path_factory.mktemp("frozen")
+    scen = _json.loads((root / "data/samples/demo_scenario_link_failure.json").read_text())
+    scen.update(duration_s=4, failure_at_s=1.0, failover_delay_s=1.0)
+    FakeNetwork.workdir = made
+    Runner(_json.loads((root / "data/samples/demo_topology.json").read_text()), scen, made,
+           network_cls=FakeNetwork).run()
+    (made / "results.json").unlink()
+
+    def frozen_runner(topology, scenario, workdir):
+        code = ("import shutil, sys, pathlib; src, dst = map(pathlib.Path, sys.argv[1:3]); "
+                "[shutil.copy(f, dst / f.name) for f in src.iterdir()]; sys.exit(3)")
+        return [sys.executable, "-c", code, str(made), str(workdir)]
+
+    monkeypatch.setattr(run_manager, "runner_command", frozen_runner)
+    run_id = client.post("/scenarios/1/runs").json()["run_id"]
+    body = wait_done(client, run_id)
+    assert body["status"] == "completed", body
+    assert "rebuilt from the measurements" in body["error"]
+    full = client.get(f"/runs/{run_id}").json()
+    assert [e["type"] for e in full["events"]][:2] == ["run_start", "link_down"]
+    assert any(m["kind"] == "ping" for m in full["metrics"])

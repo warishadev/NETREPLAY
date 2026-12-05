@@ -9,6 +9,7 @@ Rules (project plan):
   - a time limit; the runner also stops itself (duration + 40 s)
 """
 
+import importlib.util
 import json
 import logging
 import subprocess
@@ -172,6 +173,21 @@ def _run_runner(workdir, scen_json, logfile):
     return None, None
 
 
+def _rebuild(workdir, scen_json):
+    """simulation/results_io.rebuild_from_workdir, loaded by path (standard library only)."""
+    try:
+        sim = str(config.SIM_DIR)
+        if sim not in sys.path:
+            sys.path.append(sim)  # results_io imports parsers from the same folder
+        spec = importlib.util.spec_from_file_location("netreplay_results_io", config.SIM_DIR / "results_io.py")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        return mod.rebuild_from_workdir(workdir, scen_json)
+    except Exception:  # noqa: BLE001 - rebuilding is best effort
+        log.exception("could not rebuild results in %s", workdir)
+        return None
+
+
 def _tail(path, n=4000):
     try:
         return path.read_text()[-n:]
@@ -184,6 +200,20 @@ def _save(db, run, workdir, topo_json, scen_json, status, error):
     meta_path = workdir / "meta.json"
     if error is None and meta_path.exists():
         error = json.loads(meta_path.read_text()).get("error")
+
+    rebuilt = False
+    if not results_path.exists():
+        # The runner did not write results (e.g. it froze while shutting down).
+        # If the traffic phase finished, the measurements are complete on disk:
+        # rebuild the results from them instead of losing the run.
+        raw = _rebuild(workdir, scen_json)
+        if raw is not None:
+            results_path.write_text(json.dumps(raw))
+            rebuilt = True
+            if raw["status"] == "completed":
+                status = None  # keep "completed": the experiment itself finished
+                error = ("the runner did not shut down cleanly; results were rebuilt from the "
+                         "measurements it saved (they are complete)")
 
     if not results_path.exists():
         run.status = status or "failed"

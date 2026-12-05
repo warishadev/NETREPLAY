@@ -1,91 +1,126 @@
-# NETREPLAY
-### Network Failure Replay and Learning Simulator
+# NETREPLAY: Network Failure Replay and Learning Simulator
 
-NETREPLAY is an educational network simulation platform designed to help students understand network failures, routing behavior, and network performance through interactive experiments.
+NETREPLAY lets students build a small network, break a link, and watch how traffic
+recovers. Every experiment runs in a real emulated network (Mininet), is measured
+(ping every 0.2 s, iperf3 throughput every second), saved, explained in plain
+language, and can be replayed step by step and compared with other runs.
 
-The system allows users to create or select network scenarios, simulate network conditions, observe network behavior, and analyze performance metrics. It aims to make networking concepts more practical by connecting theoretical knowledge with visual simulations and measurable results.
+BSCS semester project · 3 members · Ubuntu VM · Python/FastAPI · Mininet · React
 
-## Objectives
+## What it does
 
-- Simulate network topologies and different network conditions.
-- Demonstrate network failures and their effects on connectivity.
-- Explore primary and backup paths during network disruptions.
-- Analyze network performance using measurable metrics.
-- Visualize simulation events and results through a user-friendly interface.
-- Provide an educational environment for experimenting with networking concepts.
+- **Run experiments:** pick a topology and a scenario (a link failure with backup routes,
+  or a planned route change) and run it in Mininet with one click.
+- **Measure recovery:** latency, throughput and packet loss over time; recovery time
+  (first ping after the failure followed by 2 s without loss); throughput recovery
+  (back to 80% of normal).
+- **Explain:** deterministic insights that always agree with the measurements, with
+  concept cards (static routes, failover delay, packet loss, TCP behaviour).
+- **Replay:** play, pause, scrub through a run; the failed link, backup path, charts,
+  events and explanations follow the replay time.
+- **Compare:** two runs side by side, with differences in configuration and results.
+- **Build your own:** form-based topology and scenario editors, checked while you type
+  (connected network, no switch loops, reachable next hops, forward and return paths),
+  showing where packets will go before and after the failure.
+- **Export:** runs as JSON or CSV; comparisons as CSV.
 
-## Core Features
-
-- **Topology Configuration:** Define network devices, links, and connections.
-- **Network Simulation:** Execute predefined network scenarios.
-- **Failure Simulation:** Introduce link failures and observe their effects.
-- **Path Analysis:** Compare primary and backup network paths.
-- **Performance Metrics:** Measure and analyze network behavior.
-- **Event Timeline:** Present simulation events in chronological order.
-- **Visualization:** Display network topology, events, and performance results.
-
-## Technology Stack
-
-| Component | Technology |
-|---|---|
-| Network Simulation | Mininet |
-| Backend | To be finalized |
-| Frontend | To be finalized |
-| Programming Language | Python, C++ |
-| Data Exchange | JSON |
-| Version Control | Git & GitHub |
-
-## Project Architecture
-
-NETREPLAY is divided into three main components:
-
-1. **Simulation Layer:** Responsible for constructing network topologies, executing scenarios, and collecting simulation events.
-2. **Backend and Metrics Layer:** Processes simulation results, validates data, and calculates performance metrics.
-3. **Frontend Layer:** Provides the user interface for configuring scenarios and visualizing network behavior.
-
-The components communicate through a shared JSON-based data format.
-
-## Project Structure
+## How it fits together
 
 ```text
-NETREPLAY/
-│
-├── simulation/          # Network simulation and topology execution
-│
-├── backend/             # Backend logic and metrics processing
-│
-├── frontend/            # User interface and visualization
-│
-├── docs/                # Documentation and shared specifications
-│   └── event-schema.md
-│
-├── scenarios/           # Network scenario configurations
-│
-├── results/             # Simulation results and metrics
-│
-├── README.md
-└── .gitignore
+ React app (frontend/)  ──HTTP──▶  FastAPI (backend/)  ──sudo──▶  runner (simulation/)
+   pages, charts,                  validation, runs,               Mininet network,
+   replay, editors                 metrics, insights,              ping + iperf3,
+                                   compare, export                 failure on schedule
+                                        │                                 │
+                                   SQLite (data/netreplay.db)     data/runs/run-<id>/
 ```
 
-*The directory structure will evolve as development progresses.*
-
-## Team Responsibilities
-
-| Member | Responsibility |
+| Folder | Contents |
 |---|---|
-| Member A | Network Simulation |
-| Member B | Backend and Metrics |
-| Member C | Frontend and Documentation |
+| `backend/` | FastAPI app, SQLite models, validation, metrics processor, insights, compare, tests, tools (`backend/scripts/`) |
+| `simulation/` | Mininet builder, scenario runner, ping/iperf3 parsers, path test, tests |
+| `frontend/` | React + Vite app |
+| `schemas/` | Shared JSON Schemas (generated from `backend/app/schemas`) |
+| `data/samples/` | Demo topology, scenarios and a sample result |
+| `data/topologies/` | Three user-built example topologies with scenarios |
+| `data/demo_runs/` | Recorded demo runs (backup for demo day, loadable without Mininet) |
+| `docs/` | Documentation (see below) |
 
-## Development Workflow
+## Quick start
 
-The project is being developed collaboratively using Git and GitHub.
+Full setup from a fresh VM: **[docs/vm-setup.md](docs/vm-setup.md)**. On a configured VM:
 
-- Each member works on their assigned component.
-- Shared JSON schemas define communication between components.
-- Changes are committed and pushed to the central repository.
-- Integration and testing are performed throughout development.
+```bash
+# Terminal 1: backend
+cd ~/NETREPLAY && source venv/bin/activate && cd backend
+uvicorn app.main:app --reload
 
-## Project Status
+# Terminal 2: frontend
+cd ~/NETREPLAY/frontend && npm run dev
+```
+Open **http://localhost:5173**.
 
-**
+First time only (Terminal 3, venv active, in `backend/`):
+```bash
+python -m app.database.seed_sample      # demo topology + scenario
+python -m scripts.load_examples         # three example topologies
+python -m scripts.import_demo_runs      # recorded demo runs
+```
+
+Without Mininet (frontend work, laptops): `NETREPLAY_RUNNER=fake uvicorn app.main:app --reload`
+runs scenarios on a simulated network with the same timing and output.
+
+## Tests
+
+| What | Command | Expected |
+|---|---|---|
+| Backend (schemas, validation, processor, insights, compare, API) | `cd backend && python -m pytest -q` | all pass |
+| Simulation (parsers, runner timeline, rebuild) | `python -m pytest -q simulation/tests` (from repo root) | all pass |
+| Mininet paths (primary, failure, backup) | `sudo python3 simulation/test_paths.py` | ALL PASSED |
+| Running system | `cd backend && python -m scripts.smoke_test --run` | all checks pass |
+
+## Tools (`backend/scripts/`, run with `python -m scripts.<name>` from `backend/`)
+
+| Tool | Use |
+|---|---|
+| `load_examples [--run]` | Load (and run) the example topologies in `data/topologies/` |
+| `repeat_runs <scenario ids> --times N [--write]` | Run scenarios several times; summarise variability |
+| `export_demo_runs <run ids>` | Save runs into `data/demo_runs/` (commit them) |
+| `import_demo_runs` | Load `data/demo_runs/` into the database (no Mininet needed) |
+| `smoke_test [--run]` | Check a running API end to end |
+| `process_run <folder>` | Process a run made by hand with `simulation/runner.py` |
+| `reprocess_runs [ids]` | Recompute summaries/insights after rule changes |
+| `install_sudoers.sh` | Let the backend start Mininet (runner + `mn -c` only) |
+
+## Documentation
+
+| Document | For |
+|---|---|
+| [docs/vm-setup.md](docs/vm-setup.md) | Setting up a VM; troubleshooting |
+| [docs/user-guide.md](docs/user-guide.md) | Using the app |
+| [docs/demo-script.md](docs/demo-script.md) | The demo, step by step, with a backup plan |
+| [docs/api.md](docs/api.md) | API endpoints, validation layers |
+| [docs/schemas.md](docs/schemas.md) | JSON contracts (schema v1, frozen) |
+| [docs/odd-topologies.md](docs/odd-topologies.md) | Findings on unusual topologies and failure edge cases |
+| [docs/demo-variability.md](docs/demo-variability.md) | Repeated demo runs: how much results vary |
+| [docs/test-plan.md](docs/test-plan.md) · [docs/test-report.md](docs/test-report.md) | Test plan and results |
+
+## Team
+
+| Member | Area |
+|---|---|
+| A | Simulation: Mininet builder, runner, parsers, odd topologies |
+| B | Backend and metrics: API, database, validation, processor, insights, compare |
+| C | Frontend and demo: charts, replay, compare page, editors, demo script |
+
+## Key design decisions
+
+- **Static routes only:** failover is a scripted route change after a configurable delay,
+  so the effect of the delay is visible and measurable.
+- **Explanations never contradict measurements:** insights are fixed rules over the
+  measured data; a run that did not recover never gets a success message, and an
+  incomplete run only gets a neutral message.
+- **Runs keep snapshots** of their topology and scenario, so later edits never change
+  old results or comparisons.
+- **Validation in three layers:** schema (names, ranges), network (connected, no switch
+  loops, next hops exist), and paths (before the failure: errors; after: warnings).
