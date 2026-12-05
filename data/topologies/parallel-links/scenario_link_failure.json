@@ -1,0 +1,44 @@
+{
+  "schema_version": "1.0",
+  "name": "primary link fails, slow backup",
+  "type": "link_failure",
+  "description": "The fast link fails; all four networks move to the 2 Mbps backup link. Connectivity recovers, but throughput only reaches about 2 Mbps.",
+  "duration_s": 30,
+  "traffic": {
+    "ping": {
+      "src": "h1",
+      "dst": "h2",
+      "interval_s": 0.2
+    },
+    "iperf": {
+      "client": "h3",
+      "server": "h4",
+      "interval_s": 1.0
+    }
+  },
+  "target_link": "primary",
+  "failure_at_s": 10,
+  "failover_delay_s": 2,
+  "backup_routes": [
+    {
+      "router": "r1",
+      "destination": "10.2.2.0/24",
+      "next_hop": "10.2.21.2"
+    },
+    {
+      "router": "r1",
+      "destination": "10.2.4.0/24",
+      "next_hop": "10.2.21.2"
+    },
+    {
+      "router": "r2",
+      "destination": "10.2.1.0/24",
+      "next_hop": "10.2.21.1"
+    },
+    {
+      "router": "r2",
+      "destination": "10.2.3.0/24",
+      "next_hop": "10.2.21.1"
+    }
+  ]
+}

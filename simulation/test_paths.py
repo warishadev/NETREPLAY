@@ -12,8 +12,8 @@ Stages (each must pass):
   2. Failure, no backup: the target link is cut and nothing else changes,
      so ping must FAIL. This proves the next stage really uses the backup.
   3. Backup path: the scenario's backup routes are installed; ping and
-     iperf3 work again and the path is one router longer (TTL drops by 1
-     for the demo topology).
+     iperf3 work again. The number of routers on the path is printed for
+     information (longer in the demo, equal for parallel links or a ring).
 """
 
 import json
@@ -104,10 +104,13 @@ def main(argv):
             err = net.set_route(r["router"], r["destination"], r["next_hop"]).strip()
             print(f"  {r['router']}: {r['destination']} via {r['next_hop']}" + (f"  ERROR: {err}" if err else ""))
         p3 = ping(net, p_src, p_dst)
-        longer = p1["ttl"] is not None and p3["ttl"] is not None and p3["ttl"] < p1["ttl"]
         results.append(show("ping", p3, p3["received"] >= PING_COUNT - 1))
-        results.append(show("path is longer (lower TTL)",
-                            {"primary_ttl": p1["ttl"], "backup_ttl": p3["ttl"], "raw": ""}, longer))
+        # Information only: a backup path is not always longer. Parallel links
+        # or a ring can give the same number of routers (same TTL).
+        if p1["ttl"] is not None and p3["ttl"] is not None:
+            diff = p1["ttl"] - p3["ttl"]
+            print(f"[info] routers on the path: primary {64 - p1['ttl']}, backup {64 - p3['ttl']}"
+                  + (" (same length: parallel link or equal-length detour)" if diff == 0 else ""))
         i3 = iperf(net, i_cli, i_srv)
         results.append(show("iperf3", i3, bool(i3["mbps"])))
 

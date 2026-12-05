@@ -144,3 +144,25 @@ def test_backup_through_the_failed_link_warns():
 def test_bad_references_still_reported():
     s = scen("link_failure", target_link="r1-r9")
     assert "unknown link 'r1-r9'" in scenario_errors(topo(), s)
+
+
+# ---- failure edge cases (week 4, A) ----------------------------------------
+
+def test_failing_a_host_access_link_warns():
+    # demo: h1-s1 is h1's only link, no backup route can help
+    w = validate_scenario_for_topology(scen("link_failure", target_link="h1-s1"), topo())
+    assert any("h1 has no default gateway (or its gateway's link is down)" in x for x in w)
+
+
+def test_zero_failover_delay_and_restore_are_fine():
+    assert validate_scenario_for_topology(scen("link_failure", failover_delay_s=0), topo()) == []
+    assert validate_scenario_for_topology(scen("link_failure", restore_link_at_s=20), topo()) == []
+
+
+@pytest.mark.parametrize("name", ["parallel-links", "router-ring", "campus-11"])
+def test_user_built_examples_are_valid(name):
+    d = ROOT / "data" / "topologies" / name
+    t = Topology.model_validate_json((d / "topology.json").read_text())
+    validate_topology(t)
+    s = ScenarioAdapter.validate_json((d / "scenario_link_failure.json").read_text())
+    assert validate_scenario_for_topology(s, t) == []

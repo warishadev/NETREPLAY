@@ -1,0 +1,230 @@
+{
+  "schema_version": "1.0",
+  "name": "campus-11",
+  "description": "11 nodes, close to the 12-node limit. A building switch (s1) connects to a distribution switch (s2) before the router; routers r1, r2, r3 form a triangle.",
+  "nodes": [
+    {
+      "id": "h1",
+      "type": "host",
+      "interfaces": [
+        {
+          "name": "h1-eth0",
+          "ip": "10.4.1.11/24"
+        }
+      ],
+      "default_gateway": "10.4.1.1"
+    },
+    {
+      "id": "h3",
+      "type": "host",
+      "interfaces": [
+        {
+          "name": "h3-eth0",
+          "ip": "10.4.1.13/24"
+        }
+      ],
+      "default_gateway": "10.4.1.1"
+    },
+    {
+      "id": "h5",
+      "type": "host",
+      "interfaces": [
+        {
+          "name": "h5-eth0",
+          "ip": "10.4.1.15/24"
+        }
+      ],
+      "default_gateway": "10.4.1.1"
+    },
+    {
+      "id": "s1",
+      "type": "switch"
+    },
+    {
+      "id": "s2",
+      "type": "switch"
+    },
+    {
+      "id": "r1",
+      "type": "router",
+      "interfaces": [
+        {
+          "name": "r1-eth0",
+          "ip": "10.4.1.1/24"
+        },
+        {
+          "name": "r1-eth1",
+          "ip": "10.4.12.1/30"
+        },
+        {
+          "name": "r1-eth2",
+          "ip": "10.4.13.1/30"
+        }
+      ],
+      "routes": [
+        {
+          "destination": "10.4.2.0/24",
+          "next_hop": "10.4.12.2"
+        }
+      ]
+    },
+    {
+      "id": "r2",
+      "type": "router",
+      "interfaces": [
+        {
+          "name": "r2-eth0",
+          "ip": "10.4.2.1/24"
+        },
+        {
+          "name": "r2-eth1",
+          "ip": "10.4.12.2/30"
+        },
+        {
+          "name": "r2-eth2",
+          "ip": "10.4.23.2/30"
+        }
+      ],
+      "routes": [
+        {
+          "destination": "10.4.1.0/24",
+          "next_hop": "10.4.12.1"
+        }
+      ]
+    },
+    {
+      "id": "r3",
+      "type": "router",
+      "interfaces": [
+        {
+          "name": "r3-eth0",
+          "ip": "10.4.13.2/30"
+        },
+        {
+          "name": "r3-eth1",
+          "ip": "10.4.23.1/30"
+        }
+      ],
+      "routes": [
+        {
+          "destination": "10.4.1.0/24",
+          "next_hop": "10.4.13.1"
+        },
+        {
+          "destination": "10.4.2.0/24",
+          "next_hop": "10.4.23.2"
+        }
+      ]
+    },
+    {
+      "id": "s3",
+      "type": "switch"
+    },
+    {
+      "id": "h2",
+      "type": "host",
+      "interfaces": [
+        {
+          "name": "h2-eth0",
+          "ip": "10.4.2.12/24"
+        }
+      ],
+      "default_gateway": "10.4.2.1"
+    },
+    {
+      "id": "h4",
+      "type": "host",
+      "interfaces": [
+        {
+          "name": "h4-eth0",
+          "ip": "10.4.2.14/24"
+        }
+      ],
+      "default_gateway": "10.4.2.1"
+    }
+  ],
+  "links": [
+    {
+      "id": "h1-s1",
+      "node_a": "h1",
+      "node_b": "s1",
+      "intf_a": "h1-eth0",
+      "bandwidth_mbps": 100
+    },
+    {
+      "id": "h3-s1",
+      "node_a": "h3",
+      "node_b": "s1",
+      "intf_a": "h3-eth0",
+      "bandwidth_mbps": 100
+    },
+    {
+      "id": "h5-s2",
+      "node_a": "h5",
+      "node_b": "s2",
+      "intf_a": "h5-eth0",
+      "bandwidth_mbps": 100
+    },
+    {
+      "id": "s1-s2",
+      "node_a": "s1",
+      "node_b": "s2",
+      "bandwidth_mbps": 100
+    },
+    {
+      "id": "s2-r1",
+      "node_a": "s2",
+      "node_b": "r1",
+      "intf_b": "r1-eth0",
+      "bandwidth_mbps": 100
+    },
+    {
+      "id": "r1-r2",
+      "node_a": "r1",
+      "node_b": "r2",
+      "intf_a": "r1-eth1",
+      "intf_b": "r2-eth1",
+      "bandwidth_mbps": 20,
+      "delay_ms": 5
+    },
+    {
+      "id": "r1-r3",
+      "node_a": "r1",
+      "node_b": "r3",
+      "intf_a": "r1-eth2",
+      "intf_b": "r3-eth0",
+      "bandwidth_mbps": 10,
+      "delay_ms": 8
+    },
+    {
+      "id": "r3-r2",
+      "node_a": "r3",
+      "node_b": "r2",
+      "intf_a": "r3-eth1",
+      "intf_b": "r2-eth2",
+      "bandwidth_mbps": 10,
+      "delay_ms": 8
+    },
+    {
+      "id": "r2-s3",
+      "node_a": "r2",
+      "node_b": "s3",
+      "intf_a": "r2-eth0",
+      "bandwidth_mbps": 100
+    },
+    {
+      "id": "h2-s3",
+      "node_a": "h2",
+      "node_b": "s3",
+      "intf_a": "h2-eth0",
+      "bandwidth_mbps": 100
+    },
+    {
+      "id": "h4-s3",
+      "node_a": "h4",
+      "node_b": "s3",
+      "intf_a": "h4-eth0",
+      "bandwidth_mbps": 100
+    }
+  ]
+}
