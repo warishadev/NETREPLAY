@@ -1,6 +1,8 @@
 import { useCallback, useState } from "react";
-import { useParams } from "react-router-dom";
-import { getRun } from "../api/client.js";
+import { Link, useParams } from "react-router-dom";
+import { exportUrl, getRun } from "../api/client.js";
+import { CONCEPTS } from "../lib/concepts.js";
+import ConceptCard from "../components/ConceptCard.jsx";
 import { useAsync } from "../lib/useAsync.js";
 import { insightBody, networkStateAt, useReplay } from "../lib/replay.js";
 import { ErrorBox, Loading } from "../components/Status.jsx";
@@ -50,6 +52,7 @@ export default function RunDetailPage() {
 
 function FinishedRun({ run }) {
   const replay = useReplay(run.duration_s);
+  const [concept, setConcept] = useState(null);
   const s = run.summary ?? {};
   const hasData = run.metrics?.length > 0;
   const state = networkStateAt(run, replay.t);
@@ -61,6 +64,16 @@ function FinishedRun({ run }) {
     <section>
       <h1>Run #{run.run_id} <OutcomeBadge outcome={run.outcome} /></h1>
       <p className="lead">{run.scenario_name} · status {run.status} · {run.duration_s} s</p>
+      <div className="run-actions">
+        <Link to={`/compare?a=${run.run_id}`}>Compare with another run</Link>
+        {exportUrl("runJson", run.run_id) && (
+          <>
+            <a href={exportUrl("runJson", run.run_id)} download>Download JSON</a>
+            <a href={exportUrl("runMetricsCsv", run.run_id)} download>Metrics CSV</a>
+            <a href={exportUrl("runEventsCsv", run.run_id)} download>Events CSV</a>
+          </>
+        )}
+      </div>
       {run.error && (
         <div className="error-box">
           {run.status === "completed" ? "Note" : "This run did not finish normally"}: {run.error}
@@ -114,11 +127,18 @@ function FinishedRun({ run }) {
                 <li key={i} className={`insight insight-${ins.kind}${ins === current ? " is-current" : ""}`}>
                   <span className="t">t = {ins.t.toFixed(1)} s</span>
                   <p>{insightBody(ins.text)}</p>
-                  {ins.concept && <span className="concept">{ins.concept.replaceAll("_", " ")}</span>}
+                  {ins.concept && CONCEPTS[ins.concept] && (
+                    <button className={`concept-chip${concept === ins.concept ? " is-open" : ""}`}
+                            onClick={() => setConcept(concept === ins.concept ? null : ins.concept)}
+                            aria-expanded={concept === ins.concept}>
+                      Concept: {CONCEPTS[ins.concept].title}
+                    </button>
+                  )}
                 </li>
               ))}
             </ol>
           )}
+          {concept && <ConceptCard concept={concept} onClose={() => setConcept(null)} />}
         </div>
       </div>
 

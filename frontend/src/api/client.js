@@ -39,16 +39,18 @@ export class ApiError extends Error {
   }
 }
 
-async function request(method, path) {
+async function request(method, path, body) {
   let res;
   try {
-    res = await fetch(`${API_URL}${path}`, { method });
+    res = await fetch(`${API_URL}${path}`, body === undefined ? { method } : {
+      method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+    });
   } catch {
     throw new Error(`Cannot reach the API at ${API_URL}. Is the backend running?`);
   }
-  const body = await res.json().catch(() => null);
-  if (!res.ok) throw new ApiError(res.status, body?.detail ?? res.statusText);
-  return body;
+  const data = res.status === 204 ? null : await res.json().catch(() => null);
+  if (!res.ok) throw new ApiError(res.status, data?.detail ?? res.statusText);
+  return data;
 }
 
 const get = (path) => request("GET", path);
@@ -93,4 +95,54 @@ export async function getRunStatus(id) {
   if (!USE_MOCK) return get(`/runs/${id}/status`);
   const run = await getRun(id);
   return { run_id: run.run_id, status: run.status, outcome: run.outcome, error: null };
+}
+
+function needsApi() {
+  if (USE_MOCK) throw new Error("This needs the backend API (set VITE_API_URL in frontend/.env).");
+}
+
+// ---- week 4: editor, compare, export ----
+
+export async function validateTopology(topology) {
+  needsApi();
+  return request("POST", "/topologies/validate", topology);
+}
+
+export async function saveTopology(topology, id = null) {
+  needsApi();
+  return id == null ? request("POST", "/topologies", topology) : request("PUT", `/topologies/${id}`, topology);
+}
+
+export async function validateScenario(topologyId, scenario) {
+  needsApi();
+  return request("POST", `/topologies/${topologyId}/scenarios/validate`, scenario);
+}
+
+export async function saveScenario(topologyId, scenario, id = null) {
+  needsApi();
+  return id == null
+    ? request("POST", `/topologies/${topologyId}/scenarios`, scenario)
+    : request("PUT", `/scenarios/${id}`, scenario);
+}
+
+export async function getScenario(id) {
+  if (!USE_MOCK) return get(`/scenarios/${id}`);
+  return MOCK.scenarios.find((s) => s.id === Number(id)) ?? notFound("Scenario", id);
+}
+
+export async function getCompare(a, b) {
+  needsApi();
+  return get(`/compare?a=${Number(a)}&b=${Number(b)}`);
+}
+
+// Download links (plain <a href>); null in sample mode.
+export function exportUrl(kind, ...ids) {
+  if (USE_MOCK) return null;
+  const [a, b] = ids.map(Number);
+  return {
+    runJson: `${API_URL}/runs/${a}/export.json`,
+    runMetricsCsv: `${API_URL}/runs/${a}/metrics.csv`,
+    runEventsCsv: `${API_URL}/runs/${a}/events.csv`,
+    compareCsv: `${API_URL}/compare.csv?a=${a}&b=${b}`,
+  }[kind];
 }

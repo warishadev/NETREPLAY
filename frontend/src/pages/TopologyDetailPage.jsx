@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
-import { getTopology, listScenarios, startRun } from "../api/client.js";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { getTopology, isMock, listScenarios, startRun } from "../api/client.js";
 import { useAsync } from "../lib/useAsync.js";
 import { ErrorBox, Loading } from "../components/Status.jsx";
 import TopologyView from "../components/TopologyView.jsx";
@@ -39,6 +39,15 @@ export default function TopologyDetailPage() {
     <section>
       <h1>{t.name}</h1>
       {t.description && <p className="lead">{t.description}</p>}
+      {!isMock && (
+        <div className="run-actions">
+          <Link to={`/topologies/${id}/edit`}>Edit topology</Link>
+          <Link to={`/topologies/new?from=${id}`}>Duplicate</Link>
+          <Link to={`/topologies/${id}/scenarios/new`}>+ New scenario</Link>
+          {selectedId && <Link to={`/topologies/${id}/scenarios/${selectedId}/edit`}>Edit this scenario</Link>}
+          {selectedId && <Link to={`/topologies/${id}/scenarios/new?from=${selectedId}`}>Duplicate this scenario</Link>}
+        </div>
+      )}
       <ScenarioPanel scenarios={scens.data} selectedId={selectedId} onSelect={setSelectedId}
                      onRun={handleRun} running={starting} />
       {runError && <div className="error-box">{runError}</div>}

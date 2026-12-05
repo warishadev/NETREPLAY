@@ -3,6 +3,8 @@ import { isMock } from "./api/client.js";
 import HomePage from "./pages/HomePage.jsx";
 import TopologiesPage from "./pages/TopologiesPage.jsx";
 import TopologyDetailPage from "./pages/TopologyDetailPage.jsx";
+import TopologyEditorPage from "./pages/TopologyEditorPage.jsx";
+import ScenarioEditorPage from "./pages/ScenarioEditorPage.jsx";
 import RunsPage from "./pages/RunsPage.jsx";
 import RunDetailPage from "./pages/RunDetailPage.jsx";
 import ComparePage from "./pages/ComparePage.jsx";
@@ -31,7 +33,11 @@ export default function App() {
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/topologies" element={<TopologiesPage />} />
+          <Route path="/topologies/new" element={<TopologyEditorPage />} />
           <Route path="/topologies/:id" element={<TopologyDetailPage />} />
+          <Route path="/topologies/:id/edit" element={<TopologyEditorPage />} />
+          <Route path="/topologies/:id/scenarios/new" element={<ScenarioEditorPage />} />
+          <Route path="/topologies/:id/scenarios/:scenarioId/edit" element={<ScenarioEditorPage />} />
           <Route path="/runs" element={<RunsPage />} />
           <Route path="/runs/:id" element={<RunDetailPage />} />
           <Route path="/compare" element={<ComparePage />} />

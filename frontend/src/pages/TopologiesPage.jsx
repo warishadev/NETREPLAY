@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { listTopologies } from "../api/client.js";
+import { isMock, listTopologies } from "../api/client.js";
 import { useAsync } from "../lib/useAsync.js";
 import { ErrorBox, Loading } from "../components/Status.jsx";
 
@@ -10,7 +10,7 @@ export default function TopologiesPage() {
 
   return (
     <section>
-      <h1>Topologies</h1>
+      <h1>Topologies {!isMock && <Link className="button-link" to="/topologies/new">+ New topology</Link>}</h1>
       {data.length === 0 ? (
         <p className="muted">No topologies yet.</p>
       ) : (
