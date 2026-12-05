@@ -127,3 +127,29 @@ def test_rebuild_adds_run_end_when_missing(tmp_path):
 def test_no_start_file_means_nothing_to_rebuild(tmp_path):
     from results_io import rebuild_from_workdir
     assert rebuild_from_workdir(tmp_path, scenario()) is None
+
+
+def test_watchdog_resumes_a_stopped_runner(tmp_path):
+    """Stop (pause) the runner mid-run, as the OS did on the VM: it must finish anyway."""
+    import os
+    import signal
+    import subprocess
+    import sys
+    import time as _time
+
+    scen = scenario()
+    scen["duration_s"] = 5
+    (tmp_path / "scen.json").write_text(json.dumps(scen))
+    log = open(tmp_path / "log.txt", "w")
+    proc = subprocess.Popen([sys.executable, str(ROOT / "simulation" / "fake_run.py"),
+                             "--topology", str(ROOT / "data/samples/demo_topology.json"),
+                             "--scenario", str(tmp_path / "scen.json"), "--workdir", str(tmp_path / "w")],
+                            stdout=log, stderr=subprocess.STDOUT)
+    _time.sleep(3)
+    os.kill(proc.pid, signal.SIGSTOP)  # pause it, like the freeze seen on the VM
+    rc = proc.wait(timeout=20)
+    log.close()
+    text = (tmp_path / "log.txt").read_text()
+    assert "watchdog: runner was stopped" in text
+    assert rc == 0, text
+    assert json.loads((tmp_path / "w" / "results.json").read_text())["status"] == "completed"

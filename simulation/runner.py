@@ -40,6 +40,27 @@ HARD_STOP_S = 3  # traffic tools are killed at duration + this, no matter what
 TIMEOUT_MARGIN_S = 40  # setup + teardown time on top of the scenario duration
 
 
+# A separate process that resumes the runner if the OS stops (pauses) it.
+# Runs of the one-way scenario were seen paused for up to a minute while
+# waiting for traffic (state "T"); this resumes them within 0.5 s and logs it.
+WATCHDOG = r"""
+import os, signal, sys, time
+pid = int(sys.argv[1])
+while True:
+    try:
+        state = open(f"/proc/{pid}/stat").read().rsplit(")", 1)[1].split()[0]
+    except (FileNotFoundError, ProcessLookupError, IndexError):
+        break
+    if state in ("T", "t"):
+        print(f"[{time.strftime('%H:%M:%S')}] watchdog: runner was stopped (state {state}); resuming it", flush=True)
+        try:
+            os.kill(pid, signal.SIGCONT)
+        except ProcessLookupError:
+            break
+    time.sleep(0.5)
+"""
+
+
 class Cancelled(Exception):
     pass
 
@@ -169,6 +190,11 @@ class Runner:
             "t0_wall": self.t0_wall, "ping_offset_s": self.ping_offset, "iperf_offset_s": self.iperf_offset}))
         self.log(f"traffic started: ping {ping_src}->{ping_dst}, iperf3 {cli}->{srv}")
 
+    def _traffic_done(self):
+        """ping finished its whole schedule (its summary line is in ping.txt)."""
+        f = self.workdir / "ping.txt"
+        return self.t0_mono is not None and f.exists() and "packets transmitted" in f.read_text()
+
     @staticmethod
     def _wait_until(procs, deadline_mono):
         """Poll (never block) until all processes exit or the deadline passes."""
@@ -201,6 +227,8 @@ class Runner:
     def run(self):
         status, error = "completed", None
         (self.workdir / "events.jsonl").unlink(missing_ok=True)
+        watchdog = subprocess.Popen([sys.executable, "-c", WATCHDOG, str(os.getpid())],
+                                    stdin=subprocess.DEVNULL, start_new_session=True)
         # If the runner is still busy 15 s after the run should have ended,
         # write every thread's Python stack to the log (diagnosis of hangs).
         faulthandler.dump_traceback_later(self.scen["duration_s"] + HARD_STOP_S + 20, repeat=True,
@@ -237,6 +265,14 @@ class Runner:
             except Exception:  # noqa: BLE001
                 traceback.print_exc()
         faulthandler.cancel_dump_traceback_later()
+        watchdog.kill()
+        if status in ("timeout", "cancelled") and self._traffic_done():
+            # The measurements are complete; only the shutdown was late.
+            note = f"{error}; the traffic had already finished, so the measurements are complete"
+            status, error = "completed", note
+            if not any(e["type"] == "run_end" for e in self.events):
+                self.events.append({"t": float(self.scen["duration_s"]), "type": "run_end",
+                                    "details": {"note": "added after a late shutdown"}})
         self.log(f"finished: {status}")
         return self.write_results(status, error)
 
