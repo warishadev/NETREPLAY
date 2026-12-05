@@ -69,3 +69,16 @@ def test_import_rejects_a_broken_snapshot(tmp_path):
     f.write_text(json.dumps(bad))
     with SessionLocal() as db, pytest.raises(Exception):
         import_file(db, f)
+
+
+def test_delete_runs_tool(client, tmp_path):
+    from scripts.delete_runs import main as delete_main
+    f = tmp_path / "to-delete--run88.json"
+    f.write_text(json.dumps(full_run("delete-me")))
+    with SessionLocal() as db:
+        msg = import_file(db, f)
+    rid = int(msg.split("run ")[1].split()[0])
+    assert client.get(f"/runs/{rid}").status_code == 200
+    assert delete_main([str(rid), "--yes"]) == 0
+    assert client.get(f"/runs/{rid}").status_code == 404
+    assert delete_main(["999999", "--yes"]) == 0  # nothing to delete
