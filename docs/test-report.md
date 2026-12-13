@@ -45,7 +45,6 @@ failed and frozen runners, and importing recorded demo runs.
 | Week 5: repeated demo runs | link failure 2.15 ± 0.02 s; planned switch 0.10 s; one-way backup not recovered ×3 |
 | Week 5: recorded demo runs in the repo | runs 17, 21, 29 in data/demo_runs/, imported into a clean database |
 
-Variability of the demo scenarios: [demo-variability.md](demo-variability.md).
 
 ## Problems found and fixed during testing
 

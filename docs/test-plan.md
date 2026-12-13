@@ -53,8 +53,8 @@ Run with the backend and frontend started; tick every line before a rehearsal.
 
 ## 3. Rehearsals (all)
 
-Follow [demo-script.md](demo-script.md) start to finish, timed, twice (week 5 day 4 and day 5).
-Log problems in its rehearsal table; fix only bugs, no new features.
+Run the full demo start to finish, timed, twice (week 5 day 4 and day 5).
+Write down what went wrong after each one; fix only bugs, no new features.
 
 ## 4. Bug reporting
 
