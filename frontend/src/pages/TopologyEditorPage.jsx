@@ -116,7 +116,7 @@ export default function TopologyEditorPage() {
     return (
       <section>
         <h1>Topology editor</h1>
-        <p className="muted">The editor needs the backend API (set VITE_API_URL in frontend/.env).</p>
+        <p className="muted">The editor needs the backend, which runs on the project VM. This version shows sample data only.</p>
       </section>
     );
   }

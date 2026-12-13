@@ -5,10 +5,38 @@ recovers. Every experiment runs in a real emulated network (Mininet), is measure
 (ping every 0.2 s, iperf3 throughput every second), saved, explained in plain
 language, and can be replayed step by step and compared with other runs.
 
-BSCS semester project · 3 members · Ubuntu VM · Python/FastAPI · Mininet · React
+BSCS semester project by a team of three, built on an Ubuntu VM with Mininet, Python
+(FastAPI, SQLAlchemy, SQLite) and React (Vite).
+
+## Status
+
+Development is complete. All five weeks of the plan are done and tested on the VM:
+
+| Check | Result |
+|---|---|
+| Backend tests | 102 passed |
+| Simulation tests | 14 passed |
+| Smoke test on real Mininet | 17/17 checks passed |
+| Clean checkout with the simulated runner | all tests and smoke checks passed, frontend builds |
+
+Recorded demo runs in `data/demo_runs/`:
+
+| Run | Scenario | Result |
+|---|---|---|
+| 17 | Link failure with backup routes | recovered in 2.17 s |
+| 21 | Planned route change (no failure) | recovered in 0.10 s |
+| 29 | Backup route on one side only | not recovered (replies have no way back) |
+
+Known issue: the runner can stall during the one-way scenario. The cause is unknown, but
+it is contained: events are saved as they happen, a watchdog resumes the runner, and the
+backend rebuilds the results. See finding 16 in
+[docs/odd-topologies.md](docs/odd-topologies.md).
 
 ## What it does
 
+- **Home page:** an animated demo network showing a link failing and traffic taking the
+  backup route, your latest runs with their recovery times, and three experiments to try.
+  The header shows whether the backend is connected (or that sample data is shown).
 - **Run experiments:** pick a topology and a scenario (a link failure with backup routes,
   or a planned route change) and run it in Mininet with one click.
 - **Measure recovery:** latency, throughput and packet loss over time; recovery time
@@ -39,7 +67,7 @@ BSCS semester project · 3 members · Ubuntu VM · Python/FastAPI · Mininet · 
 |---|---|
 | `backend/` | FastAPI app, SQLite models, validation, metrics processor, insights, compare, tests, tools (`backend/scripts/`) |
 | `simulation/` | Mininet builder, scenario runner, ping/iperf3 parsers, path test, tests |
-| `frontend/` | React + Vite app |
+| `frontend/` | React + Vite app: Home, Topologies, Runs, Compare, editors, replay |
 | `schemas/` | Shared JSON Schemas (generated from `backend/app/schemas`) |
 | `data/samples/` | Demo topology, scenarios and a sample result |
 | `data/topologies/` | Three user-built example topologies with scenarios |
@@ -58,7 +86,12 @@ uvicorn app.main:app --reload
 # Terminal 2: frontend
 cd ~/NETREPLAY/frontend && npm run dev
 ```
-Open **http://localhost:5173**.
+Open **http://localhost:5173**. The dot at the top right turns green when the backend is
+connected. If the backend is not running, the app shows sample data instead.
+
+The frontend reads the backend address from `frontend/.env`
+(`VITE_API_URL=http://127.0.0.1:8000`). This file is not in the repository; create it on
+each machine.
 
 First time only (Terminal 3, venv active, in `backend/`):
 ```bash
@@ -69,6 +102,27 @@ python -m scripts.import_demo_runs      # recorded demo runs
 
 Without Mininet (frontend work, laptops): `NETREPLAY_RUNNER=fake uvicorn app.main:app --reload`
 runs scenarios on a simulated network with the same timing and output.
+
+## Online version (Vercel)
+
+The frontend can be published on Vercel as a read-only showcase. Vercel cannot run
+Mininet or the backend (they need root access and a Linux VM), so the online version
+runs in **sample mode**: it shows the demo topology, its scenarios and the recorded
+sample run with full replay, charts, events and explanations. Running experiments,
+the editors and Compare need the backend on the VM, and the online version says so.
+
+Deploy once:
+1. Sign in at vercel.com with GitHub and choose **Add New → Project**.
+2. Import the `NETREPLAY` repository.
+3. Set **Root Directory** to `frontend`. Vercel detects Vite (build `npm run build`,
+   output `dist`).
+4. Do **not** add `VITE_API_URL`; without it the app uses sample mode.
+5. Click **Deploy**. Every push to `main` redeploys automatically.
+
+`frontend/vercel.json` sends every page address to the app, so links such as
+`/runs/1` also work when opened directly or refreshed. The sample data is read from
+`data/samples/` at build time, so leave "Include files outside the Root Directory"
+switched on in the project settings (it is on by default).
 
 ## Tests
 
@@ -90,6 +144,8 @@ runs scenarios on a simulated network with the same timing and output.
 | `smoke_test [--run]` | Check a running API end to end |
 | `process_run <folder>` | Process a run made by hand with `simulation/runner.py` |
 | `reprocess_runs [ids]` | Recompute summaries/insights after rule changes |
+| `delete_runs <ids>` or `delete_runs --failed` | Delete test runs before a demo (asks first; cannot be undone) |
+| `export_schemas [--check]` | Regenerate `schemas/` from the backend models (or check they are up to date) |
 | `install_sudoers.sh` | Let the backend start Mininet (runner + `mn -c` only) |
 
 ## Documentation
@@ -103,15 +159,16 @@ runs scenarios on a simulated network with the same timing and output.
 | [docs/schemas.md](docs/schemas.md) | JSON contracts (schema v1, frozen) |
 | [docs/odd-topologies.md](docs/odd-topologies.md) | Findings on unusual topologies and failure edge cases |
 | [docs/demo-variability.md](docs/demo-variability.md) | Repeated demo runs: how much results vary |
-| [docs/test-plan.md](docs/test-plan.md) · [docs/test-report.md](docs/test-report.md) | Test plan and results |
+| [docs/test-plan.md](docs/test-plan.md) | Test plan |
+| [docs/test-report.md](docs/test-report.md) | Test results |
 
 ## Team
 
-| Member | Area |
-|---|---|
-| A | Simulation: Mininet builder, runner, parsers, odd topologies |
-| B | Backend and metrics: API, database, validation, processor, insights, compare |
-| C | Frontend and demo: charts, replay, compare page, editors, demo script |
+| Member | Name | Area |
+|---|---|---|
+| A | Warisha Irshad | Simulation: Mininet builder, runner, parsers, odd topologies |
+| B | Jamiha Tashfeen | Backend and metrics: API, database, validation, processor, insights, compare |
+| C | Saleha Eman | Frontend and demo: charts, replay, compare page, editors, demo script |
 
 ## Key design decisions
 

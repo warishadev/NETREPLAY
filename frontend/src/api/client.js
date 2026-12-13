@@ -86,7 +86,7 @@ export async function getRun(id) {
 
 // Start a run; resolves to {run_id, status}. 409 = another run in progress.
 export async function startRun(scenarioId) {
-  if (USE_MOCK) throw new Error("Running needs the backend API (set VITE_API_URL).");
+  if (USE_MOCK) throw new Error("This needs the backend, which runs Mininet on the project VM. This version shows sample data only.");
   return request("POST", `/scenarios/${scenarioId}/runs`);
 }
 
@@ -98,7 +98,7 @@ export async function getRunStatus(id) {
 }
 
 function needsApi() {
-  if (USE_MOCK) throw new Error("This needs the backend API (set VITE_API_URL in frontend/.env).");
+  if (USE_MOCK) throw new Error("This needs the backend, which runs Mininet on the project VM. This version shows sample data only.");
 }
 
 // ---- week 4: editor, compare, export ----

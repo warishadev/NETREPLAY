@@ -33,7 +33,7 @@ export default function ComparePage() {
     return (
       <section>
         <h1>Compare runs</h1>
-        <p className="muted">Comparing runs needs the backend API (set VITE_API_URL in frontend/.env).</p>
+        <p className="muted">Comparing runs needs the backend, which runs on the project VM. This version shows sample data only.</p>
       </section>
     );
   }

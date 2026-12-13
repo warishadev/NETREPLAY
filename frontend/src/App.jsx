@@ -81,7 +81,7 @@ function Connection() {
     return () => { alive = false; clearInterval(t); };
   }, []);
   const text = {
-    sample: "Sample data (no backend)",
+    sample: "Sample data, no backend",
     checking: "Connecting…",
     up: runner === "fake" ? "Backend connected, simulated network" : "Backend connected, Mininet",
     down: "Backend offline",

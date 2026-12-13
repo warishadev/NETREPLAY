@@ -41,10 +41,10 @@ export default function ScenarioPanel({ scenarios, selectedId, onSelect, onRun, 
             {describeScenario(selected.scenario_json).map((line, i) => <li key={i}>{line}</li>)}
           </ol>
           <button className="primary" disabled={isMock || running} onClick={() => onRun?.(selected)}
-                  title={isMock ? "Needs the backend API" : undefined}>
+                  title={isMock ? "Needs the backend on the project VM" : undefined}>
             {running ? "Starting…" : "Run this scenario"}
           </button>
-          {isMock && <span className="muted"> Running needs the backend API: set VITE_API_URL in frontend/.env.</span>}
+          {isMock && <span className="muted"> Running experiments needs the backend, which runs Mininet on the project VM.</span>}
           {!isMock && <span className="muted"> Takes about {Math.round(selected.scenario_json.duration_s + 7)} s in Mininet.</span>}
         </>
       )}
