@@ -81,5 +81,6 @@ export function networkStateAt(run, t) {
 
 // Insight texts start with "t = 12.0 s: ..."; the UI shows the time separately.
 export function insightBody(text) {
-  return text.replace(/^t = [\d.]+ s: /, "");
+  const body = text.replace(/^t = [\d.]+ s: /, "");
+  return body.charAt(0).toUpperCase() + body.slice(1);
 }

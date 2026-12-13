@@ -63,7 +63,7 @@ function FinishedRun({ run }) {
   return (
     <section>
       <h1>Run #{run.run_id} <OutcomeBadge outcome={run.outcome} /></h1>
-      <p className="lead">{run.scenario_name} · status {run.status} · {run.duration_s} s</p>
+      <p className="lead">{run.scenario_name}, a {run.duration_s} s run{run.status !== "completed" ? ` (${run.status})` : ""}</p>
       <div className="run-actions">
         <Link to={`/compare?a=${run.run_id}`}>Compare with another run</Link>
         {exportUrl("runJson", run.run_id) && (

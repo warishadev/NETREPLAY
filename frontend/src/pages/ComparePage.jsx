@@ -77,7 +77,7 @@ function RunSelect({ label, value, runs, other, onChange, color, dashed }) {
         <option value="">Choose…</option>
         {runs.map((r) => (
           <option key={r.run_id} value={r.run_id} disabled={String(r.run_id) === String(other)}>
-            #{r.run_id} · {r.scenario_name} · {r.outcome ?? r.status}
+            #{r.run_id}  {r.scenario_name} ({(r.outcome ?? r.status).replace("_", " ")})
           </option>
         ))}
       </select>
@@ -124,7 +124,7 @@ function Comparison({ a, b }) {
       </p>
 
       <ul className="compare-notes">
-        {c.notes.map((n, i) => <li key={i}>{n}</li>)}
+        {c.notes.map((n, i) => <li key={i}>{n.charAt(0).toUpperCase() + n.slice(1)}</li>)}
       </ul>
 
       <h2>Results side by side</h2>

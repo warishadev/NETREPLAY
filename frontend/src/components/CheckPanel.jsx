@@ -5,7 +5,7 @@ export default function CheckPanel({ check, checking }) {
   const ok = check.valid;
   return (
     <div className={`check-panel ${ok ? "is-ok" : "is-bad"}`} aria-live="polite">
-      <p className="check-title">{ok ? "✓ " : "✗ "}{check.message}{checking && <span className="muted"> · checking…</span>}</p>
+      <p className="check-title">{ok ? "✓ " : "✗ "}{check.message}{checking && <span className="muted"> (checking…)</span>}</p>
       {check.problems?.length > 0 && (
         <ul>
           {check.problems.map((p, i) => (

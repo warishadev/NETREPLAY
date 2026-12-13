@@ -9,7 +9,7 @@ function linkLabel(l) {
   if (l.bandwidth_mbps != null) parts.push(`${l.bandwidth_mbps} Mbps`);
   if (l.delay_ms != null) parts.push(`${l.delay_ms} ms`);
   if (l.loss_pct) parts.push(`${l.loss_pct}% loss`);
-  return parts.join(" · ");
+  return parts.join(", ");
 }
 
 function NodeShape({ node, x, y, selected, onSelect }) {

@@ -90,7 +90,7 @@ export default function TimeSeriesChart({
               <line x1={x(m.t)} x2={x(m.t)} y1={row >= 0 ? labelY + 3 : M.t} y2={H - M.b} />
               {row >= 0 && (
                 <text x={x(m.t) + 4} y={labelY}>
-                  {EVENT_LABEL[m.type] ?? m.type} · {m.t.toFixed(1)} s
+                  {EVENT_LABEL[m.type] ?? m.type} {m.t.toFixed(1)} s
                 </text>
               )}
             </g>
@@ -107,7 +107,7 @@ export default function TimeSeriesChart({
             {hovered.v != null && kind === "line" && (
               <circle cx={x(hovered.t)} cy={y(hovered.v)} r={4.5} />
             )}
-            <Tooltip x={x(hoverT)} top={M.t + 4} text={`t ${hovered.t.toFixed(1)} s · ${
+            <Tooltip x={x(hoverT)} top={M.t + 4} text={`${hovered.t.toFixed(1)} s: ${
               hovered.v == null ? nullLabel : `${format(hovered.v)} ${unit}`}`} />
           </g>
         )}

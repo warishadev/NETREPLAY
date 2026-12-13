@@ -33,7 +33,7 @@ export default function EventTimeline({ events, duration, replayT = null }) {
         {replayT != null && <span className="timeline-now" style={{ left: pct(replayT) }} />}
         {events.map((e, i) => (
           <span key={i} className={`timeline-dot ev-${e.type}${future(e) ? " is-future" : ""}`} style={{ left: pct(e.t) }}
-                title={`${e.t.toFixed(2)} s · ${LABEL[e.type] ?? e.type}`} />
+                title={`${LABEL[e.type] ?? e.type} at ${e.t.toFixed(2)} s`} />
         ))}
       </div>
       <ol className="timeline-list">

@@ -146,3 +146,9 @@ export function exportUrl(kind, ...ids) {
     compareCsv: `${API_URL}/compare.csv?a=${a}&b=${b}`,
   }[kind];
 }
+
+// {status, runner} or throws; in sample mode resolves to null.
+export async function getHealth() {
+  if (USE_MOCK) return null;
+  return get("/health");
+}
