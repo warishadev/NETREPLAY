@@ -10,30 +10,6 @@ language, and can be replayed step by step and compared with other runs.
 BSCS semester project by a team of three, built on an Ubuntu VM with Mininet, Python
 (FastAPI, SQLAlchemy, SQLite) and React (Vite).
 
-## Status
-
-Development is complete. All five weeks of the plan are done and tested on the VM:
-
-| Check | Result |
-|---|---|
-| Backend tests | 102 passed |
-| Simulation tests | 14 passed |
-| Smoke test on real Mininet | 17/17 checks passed |
-| Clean checkout with the simulated runner | all tests and smoke checks passed, frontend builds |
-
-Recorded demo runs in `data/demo_runs/`:
-
-| Run | Scenario | Result |
-|---|---|---|
-| 17 | Link failure with backup routes | recovered in 2.17 s |
-| 21 | Planned route change (no failure) | recovered in 0.10 s |
-| 29 | Backup route on one side only | not recovered (replies have no way back) |
-
-Known issue: the runner can stall during the one-way scenario. The cause is unknown, but
-it is contained: events are saved as they happen, a watchdog resumes the runner, and the
-backend rebuilds the results. See finding 16 in
-[docs/odd-topologies.md](docs/odd-topologies.md).
-
 ## What it does
 
 - **Home page:** an animated demo network showing a link failing and traffic taking the
@@ -149,21 +125,22 @@ work when opened directly. Every push to `main` redeploys the site.
 |---|---|
 | [docs/vm-setup.md](docs/vm-setup.md) | Setting up a VM; troubleshooting |
 | [docs/user-guide.md](docs/user-guide.md) | Using the app |
-| [docs/demo-script.md](docs/demo-script.md) | The demo, step by step, with a backup plan |
 | [docs/api.md](docs/api.md) | API endpoints, validation layers |
 | [docs/schemas.md](docs/schemas.md) | JSON contracts (schema v1, frozen) |
 | [docs/odd-topologies.md](docs/odd-topologies.md) | Findings on unusual topologies and failure edge cases |
-| [docs/demo-variability.md](docs/demo-variability.md) | Repeated demo runs: how much results vary |
 | [docs/test-plan.md](docs/test-plan.md) | Test plan |
 | [docs/test-report.md](docs/test-report.md) | Test results |
 
 ## Team
 
+Each member owns one part of the main flow (build → run → measure → explain → replay →
+compare), across backend and frontend.
+
 | Name | Area |
 |---|---|
-| Warisha Irshad | Simulation: Mininet builder, runner, parsers, odd topologies |
-| Jamiha Tashfeen | Backend and metrics: API, database, validation, processor, insights, compare |
-| Saleha Eman | Frontend and demo: charts, replay, compare page, editors, demo script |
+| Warisha Irshad | Running experiments: JSON contracts, Mininet builder, runner and parsers, starting runs and live progress, example topologies, odd-topology findings |
+| Jamiha Tashfeen | Results, explanations and replay: metrics processor, insights, database, compare and export, recorded demo runs, run page with charts and replay |
+| Saleha Eman | Building and checking networks: validation and path simulator, topology and scenario editors, network drawings, Home and Compare pages, online version |
 
 ## Key design decisions
 
