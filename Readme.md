@@ -1,5 +1,7 @@
 # NETREPLAY: Network Failure Replay and Learning Simulator
 
+**Live demo:** [NETREPLAY](https://netreplay.vercel.app/) (sample mode, see [Online version](#online-version-vercel))
+
 NETREPLAY lets students build a small network, break a link, and watch how traffic
 recovers. Every experiment runs in a real emulated network (Mininet), is measured
 (ping every 0.2 s, iperf3 throughput every second), saved, explained in plain
@@ -105,24 +107,17 @@ runs scenarios on a simulated network with the same timing and output.
 
 ## Online version (Vercel)
 
-The frontend can be published on Vercel as a read-only showcase. Vercel cannot run
-Mininet or the backend (they need root access and a Linux VM), so the online version
-runs in **sample mode**: it shows the demo topology, its scenarios and the recorded
-sample run with full replay, charts, events and explanations. Running experiments,
-the editors and Compare need the backend on the VM, and the online version says so.
+The frontend is deployed on Vercel at [netreplay.vercel.app](https://netreplay.vercel.app/)
+as a read-only showcase. Vercel cannot run Mininet
+or the backend, which need root access on a Linux VM, so the online version runs in
+**sample mode**. It shows the Home page, the demo topology and its scenarios, and a
+recorded sample run with full replay, charts, events and explanations. Running
+experiments, the topology and scenario editors, and Compare need the backend on the
+project VM; the online version explains this on those pages.
 
-Deploy once:
-1. Sign in at vercel.com with GitHub and choose **Add New → Project**.
-2. Import the `NETREPLAY` repository.
-3. Set **Root Directory** to `frontend`. Vercel detects Vite (build `npm run build`,
-   output `dist`).
-4. Do **not** add `VITE_API_URL`; without it the app uses sample mode.
-5. Click **Deploy**. Every push to `main` redeploys automatically.
-
-`frontend/vercel.json` sends every page address to the app, so links such as
-`/runs/1` also work when opened directly or refreshed. The sample data is read from
-`data/samples/` at build time, so leave "Include files outside the Root Directory"
-switched on in the project settings (it is on by default).
+Deployment settings: root directory `frontend`, Vite preset, no `VITE_API_URL`.
+`frontend/vercel.json` sends every page address to the app, so links such as `/runs/1`
+work when opened directly. Every push to `main` redeploys the site.
 
 ## Tests
 
@@ -164,11 +159,11 @@ switched on in the project settings (it is on by default).
 
 ## Team
 
-| Member | Name | Area |
-|---|---|---|
-| A | Warisha Irshad | Simulation: Mininet builder, runner, parsers, odd topologies |
-| B | Jamiha Tashfeen | Backend and metrics: API, database, validation, processor, insights, compare |
-| C | Saleha Eman | Frontend and demo: charts, replay, compare page, editors, demo script |
+| Name | Area |
+|---|---|
+| Warisha Irshad | Simulation: Mininet builder, runner, parsers, odd topologies |
+| Jamiha Tashfeen | Backend and metrics: API, database, validation, processor, insights, compare |
+| Saleha Eman | Frontend and demo: charts, replay, compare page, editors, demo script |
 
 ## Key design decisions
 
