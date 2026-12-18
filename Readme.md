@@ -95,6 +95,10 @@ Deployment settings: root directory `frontend`, Vite preset, no `VITE_API_URL`.
 `frontend/vercel.json` sends every page address to the app, so links such as `/runs/1`
 work when opened directly. Every push to `main` redeploys the site.
 
+The **full version**, with real Mininet runs, can run on a free cloud server (Azure for
+Students) at netreplay.me, behind a username and password: see [docs/cloud-deploy.md](docs/cloud-deploy.md). The scripts are in
+`deploy/cloud/`.
+
 ## Tests
 
 | What | Command | Expected |
@@ -130,6 +134,7 @@ work when opened directly. Every push to `main` redeploys the site.
 | [docs/odd-topologies.md](docs/odd-topologies.md) | Findings on unusual topologies and failure edge cases |
 | [docs/test-plan.md](docs/test-plan.md) | Test plan |
 | [docs/test-report.md](docs/test-report.md) | Test results |
+| [docs/cloud-deploy.md](docs/cloud-deploy.md) | Full version on a free cloud server |
 
 ## Team
 
