@@ -96,7 +96,9 @@ Deployment settings: root directory `frontend`, Vite preset, no `VITE_API_URL`.
 work when opened directly. Every push to `main` redeploys the site.
 
 The **full version**, with real Mininet runs, can run on a free cloud server (Azure for
-Students) at netreplay.me, behind a username and password: see [docs/cloud-deploy.md](docs/cloud-deploy.md). The scripts are in
+Students) at netreplay.me. It's public: everyone can use every feature, the demos are shared
+and read-only, and what a visitor creates is visible only in their browser. See
+[docs/cloud-deploy.md](docs/cloud-deploy.md). The scripts are in
 `deploy/cloud/`.
 
 ## Tests

@@ -307,3 +307,15 @@ code.intf { width: 78px; display: inline-block; }
 
 /* Colour names used by the logo, Home page icons and animation */
 :root { --red: #c8372d; --blue: #2f5fd0; --teal: #157a46; }
+
+/* Public server: demo items vs your own, and deleting your own */
+.owner-tag { margin-left: 8px; font-size: 12px; padding: 1px 7px; border-radius: 9px; vertical-align: 1px; }
+.owner-tag.is-demo { background: #eceef2; color: var(--muted); }
+.owner-tag.is-mine { background: #e3f4ea; color: var(--ok); }
+.demo-note { margin: -4px 0 14px; font-size: 14px; }
+.link-danger { background: none; border: none; padding: 0; color: var(--down); font: inherit; cursor: pointer; }
+.link-danger:hover { text-decoration: underline; }
+.confirm-box { border: 1px solid var(--down); background: #fdf1f0; border-radius: 8px; padding: 12px 14px; margin: 0 0 14px; }
+.confirm-actions { display: flex; gap: 10px; margin-top: 10px; }
+button.danger { font: inherit; background: var(--down); color: #fff; border: none; border-radius: 6px; padding: 7px 14px; cursor: pointer; }
+button.danger:disabled { opacity: 0.6; cursor: not-allowed; }

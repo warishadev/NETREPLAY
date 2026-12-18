@@ -54,5 +54,7 @@ app.include_router(compare.router)
 
 
 @app.get("/health")
-def health():
-    return {"status": "ok", "runner": config.RUNNER_MODE}
+def health(request: Request):
+    # public: true when reached through the public server's nginx (app/core/access.py)
+    return {"status": "ok", "runner": config.RUNNER_MODE,
+            "public": request.headers.get("x-netreplay-public") == "1"}

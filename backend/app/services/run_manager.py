@@ -65,7 +65,7 @@ def _cleanup(logfile):
 
 # ---- public API ------------------------------------------------------------
 
-def start_run(db, scenario_row, topology_row):
+def start_run(db, scenario_row, topology_row, owner=None):
     """Validate, create the run row, and start it in a background thread."""
     topology = Topology.model_validate(topology_row.topology_json)
     scenario = ScenarioAdapter.validate_python(scenario_row.scenario_json)
@@ -86,6 +86,7 @@ def start_run(db, scenario_row, topology_row):
             topology_snapshot=topo_json,
             scenario_snapshot=scen_json,
             status="pending",
+            owner=owner,
         )
         db.add(run)
         db.commit()

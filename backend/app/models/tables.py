@@ -18,6 +18,8 @@ class Topology(Base):
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
     topology_json: Mapped[dict] = mapped_column(JSON, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    # Public server only: the visitor who made it (NULL = demo item, see app/core/access.py).
+    owner: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
 
 
 class Scenario(Base):
@@ -31,6 +33,8 @@ class Scenario(Base):
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
     scenario_json: Mapped[dict] = mapped_column(JSON, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    # Public server only: the visitor who made it (NULL = demo item, see app/core/access.py).
+    owner: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
 
 
 class Run(Base):
@@ -51,6 +55,8 @@ class Run(Base):
     # NEW (schema v1): raw tool output kept with every run, per the plan.
     raw_ping: Mapped[str | None] = mapped_column(Text, nullable=True)
     raw_iperf: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Public server only: the visitor who made it (NULL = demo item, see app/core/access.py).
+    owner: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
 
 
 class Event(Base):

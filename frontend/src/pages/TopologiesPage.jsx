@@ -1,10 +1,12 @@
 import { Link } from "react-router-dom";
 import { isMock, listTopologies } from "../api/client.js";
 import { useAsync } from "../lib/useAsync.js";
+import { usePublicMode } from "../lib/usePublicMode.js";
 import { Empty, ErrorBox, Loading } from "../components/Status.jsx";
 
 export default function TopologiesPage() {
   const { data, error, loading } = useAsync(listTopologies, []);
+  const pub = usePublicMode();
   if (loading) return <Loading />;
   if (error) return <ErrorBox error={error} />;
 
@@ -21,7 +23,10 @@ export default function TopologiesPage() {
           <tbody>
             {data.map((t) => (
               <tr key={t.id}>
-                <td><Link to={`/topologies/${t.id}`}>{t.name}</Link></td>
+                <td>
+                  <Link to={`/topologies/${t.id}`}>{t.name}</Link>
+                  {pub && <span className={`owner-tag ${t.read_only ? "is-demo" : "is-mine"}`}>{t.read_only ? "demo" : "yours"}</span>}
+                </td>
                 <td>{t.topology_json.nodes.length}</td>
                 <td>{t.topology_json.links.length}</td>
                 <td>{t.description}</td>

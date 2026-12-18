@@ -1,13 +1,30 @@
 # NETREPLAY: full version on a free cloud server
 
 This puts the whole app online, exactly as it runs on the VM: real Mininet runs, the
-editors, results, replay and Compare, at **https://netreplay.me**. The site is protected
-by a username and password, because the backend starts Mininet as root.
+editors, results, replay and Compare, at **https://netreplay.me**. It's public: anyone can
+use every feature without signing in.
 
-The server is a **Microsoft Azure for Students** virtual machine: no credit card, $100 of
-credit for 12 months, and a small Linux server (B1s: 1 core, 1 GB memory) free for 750
-hours a month, which is enough to run it all month. The setup script adds swap memory so
-the small server copes. (Oracle Cloud's Always Free server also works; see the end.)
+- **Demos are shared and read-only:** the demo topologies, their scenarios and the recorded
+  runs are visible to everyone and can't be edited or deleted.
+- **Your own work is private to your browser:** topologies, scenarios and runs a visitor
+  creates are saved under a random id kept in that browser, so only that browser sees,
+  edits or deletes them. Clearing the browser's site data loses access to them.
+- **Limits:** one Mininet run at a time for the whole site, and at most 3 run starts a
+  minute per visitor.
+
+How it works: nginx marks every request as public, and the backend applies the rules in
+`backend/app/core/access.py`. Scripts run on the server itself bypass nginx, so anything
+they create (for example `load_examples`) becomes a demo.
+
+The server is a **Microsoft Azure for Students** virtual machine: no credit card, and $100
+of credit for 12 months. Student accounts may only use the regions in their **Allowed
+resource deployment regions** policy (Portal → Policy → Authoring → Assignments); for this
+project they were East Asia, Germany West Central, Austria East, Korea Central and Denmark
+East. The free B1s size wasn't available in any of them, so the server is a
+**Standard_B2ats_v2** (2 cores, 1 GB memory) in **East Asia**, paid from the credit:
+about $9.56 a month for the VM, roughly $13–16 with disk and IP, so the credit lasts about
+6–7 months. The setup script adds swap memory so 1 GB is enough. (Oracle Cloud's Always
+Free server also works; see the end.)
 
 The read-only showcase on Vercel (netreplay.vercel.app, sample data) is separate and
 stays as it is.
@@ -48,11 +65,11 @@ In **portal.azure.com**:
 2. **Basics** tab:
    - **Subscription:** Azure for Students. **Resource group:** Create new → `netreplay`.
    - **Virtual machine name:** `netreplay`.
-   - **Region:** **(Middle East) UAE North**, or **(Asia Pacific) Central India** if UAE
-     North isn't offered.
+   - **Region:** one of your allowed regions; **(Asia Pacific) East Asia** for this project.
    - **Image:** **Ubuntu Server 24.04 LTS - x64 Gen2**.
-   - **Size:** click **See all sizes** and pick **B1s** (it's marked as free-services
-     eligible).
+   - **Size:** **See all sizes** → Group by **None** → search **B1s**; if it's greyed out
+     ("NotAvailableForSubscription"), search **B2** and pick **Standard_B2ats_v2**.
+     Leave **Run with Azure Spot discount** unticked.
    - **Authentication type:** SSH public key. **Username:** `azureuser`.
      **SSH public key source:** Use existing public key → paste the line from step 2.
    - **Public inbound ports:** Allow selected ports → tick **SSH (22)**, **HTTP (80)** and
@@ -83,10 +100,9 @@ GitHub username and your fine-grained token as the password.
 The script takes 30–40 minutes on the small server. It adds swap memory; installs
 Mininet, Open vSwitch, iperf3, Python and Node.js; checks that Mininet works; sets up the
 backend as a service that starts on its own; builds the app; sets up nginx; and loads the
-demo topologies and recorded runs. Near the end it asks you to **choose a username and
-password** for the site.
+demo topologies and recorded runs (they become the shared, read-only demos).
 
-When it finishes, open **http://&lt;IP&gt;** and sign in to check it works.
+When it finishes, open **http://&lt;IP&gt;** to check it works.
 
 ## 5. Point netreplay.me at the server and switch on HTTPS
 
@@ -101,7 +117,7 @@ When it finishes, open **http://&lt;IP&gt;** and sign in to check it works.
    bash deploy/cloud/enable-https.sh netreplay.me
    ```
 
-5. Open **https://netreplay.me** and sign in. The dot at the top right should be green.
+5. Open **https://netreplay.me**. The dot at the top right should be green.
    Try "r1-r2 link failure" on demo-9node: it runs for about 37 s and recovers in about
    2.2 s.
 
@@ -115,7 +131,17 @@ cd NETREPLAY
 bash deploy/cloud/update.sh
 ```
 
-Change the site's password: `bash deploy/cloud/set-password.sh`.
+The first update after switching from the password version also switches the web server to
+public mode by itself.
+
+After changing `deploy/cloud/nginx-netreplay.conf`, apply it with:
+
+```bash
+sudo cp deploy/cloud/nginx-netreplay.conf /etc/nginx/sites-available/netreplay
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+(Do this before `enable-https.sh`, or run `enable-https.sh` again afterwards.)
 
 ## If something goes wrong
 
@@ -131,11 +157,15 @@ Change the site's password: `bash deploy/cloud/set-password.sh`.
 | A run is stuck | `sudo mn -c`, then `sudo systemctl restart netreplay` |
 | Public IP changed after a restart | Update the two A records in Namecheap with the new IP. |
 
-## Staying within the free allowance
+## Making the credit last
 
-- Keep the size at **B1s** and use one VM. A bigger size is paid from the $100 credit.
-- In Azure, check **Cost Management** now and then.
-- To pause it, **Stop** the VM in the portal (a stopped VM doesn't use compute hours).
+- Use one VM, keep the size at **Standard_B2ats_v2** (or B1s if it ever becomes
+  available), and the disk at **Standard SSD**.
+- Check **Cost Management** in the portal now and then.
+- To pause it, **Stop** the VM in the portal: a stopped (deallocated) VM uses no compute
+  credit; the disk and IP still cost a little. **Start** it again before a demo.
+- Azure for Students can be renewed each year while you're a student.
+- No card is on file: when the credit runs out, the VM stops; nothing is charged.
 
 ## Alternative: Oracle Cloud Always Free
 

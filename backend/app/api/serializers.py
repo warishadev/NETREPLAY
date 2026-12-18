@@ -3,15 +3,16 @@
 from app.models import tables
 
 
-def topology_out(t: tables.Topology) -> dict:
+def topology_out(t: tables.Topology, read_only: bool = False) -> dict:
     return {"id": t.id, "name": t.name, "description": t.description,
-            "topology_json": t.topology_json, "created_at": t.created_at}
+            "topology_json": t.topology_json, "created_at": t.created_at,
+            "read_only": read_only}
 
 
-def scenario_out(s: tables.Scenario) -> dict:
+def scenario_out(s: tables.Scenario, read_only: bool = False) -> dict:
     return {"id": s.id, "topology_id": s.topology_id, "name": s.name,
             "description": s.description, "scenario_json": s.scenario_json,
-            "created_at": s.created_at}
+            "created_at": s.created_at, "read_only": read_only}
 
 
 def event_out(e: tables.Event) -> dict:

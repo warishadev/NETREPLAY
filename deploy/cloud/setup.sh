@@ -2,7 +2,8 @@
 # NETREPLAY: set up a fresh Ubuntu cloud server (Azure for Students B1s, Oracle Cloud
 # Always Free, or any Ubuntu 22.04/24.04 server with root access)
 # with everything the VM has: real Mininet runs, the backend and the built frontend,
-# served by nginx on port 80 behind a username and password.
+# served publicly by nginx on port 80. Each visitor sees the demos plus their own
+# topologies, scenarios and runs; the demos can't be changed.
 #
 # Run once, from the project folder, as the normal user (not root):
 #     bash deploy/cloud/setup.sh
@@ -16,7 +17,6 @@ USER_NAME="$(id -un)"
 WEB_DIR=/var/www/netreplay
 SERVICE=/etc/systemd/system/netreplay.service
 SITE=/etc/nginx/sites-available/netreplay
-HTPASSWD=/etc/nginx/netreplay.htpasswd
 
 step() { printf '\n\033[1m== %s\033[0m\n' "$1"; }
 
@@ -107,22 +107,7 @@ sudo systemctl daemon-reload
 sudo systemctl enable netreplay
 sudo systemctl restart netreplay
 
-step "8/9 Web server with a password"
-if [ ! -f "$HTPASSWD" ]; then
-  echo "Choose the username and password people will type to open the site."
-  read -r -p "Username: " SITE_USER
-  while true; do
-    read -r -s -p "Password: " P1; echo
-    read -r -s -p "Password again: " P2; echo
-    [ -n "$P1" ] && [ "$P1" = "$P2" ] && break
-    echo "The passwords were empty or did not match; try again."
-  done
-  printf '%s:%s\n' "$SITE_USER" "$(openssl passwd -apr1 "$P1")" | sudo tee "$HTPASSWD" >/dev/null
-  sudo chown root:www-data "$HTPASSWD"
-  sudo chmod 640 "$HTPASSWD"
-else
-  echo "Password file already exists; keeping it. (Change it: deploy/cloud/set-password.sh)"
-fi
+step "8/9 Web server (public: each visitor sees the demos plus their own work)"
 sudo cp "$ROOT/deploy/cloud/nginx-netreplay.conf" "$SITE"
 sudo ln -sf "$SITE" /etc/nginx/sites-enabled/netreplay
 sudo rm -f /etc/nginx/sites-enabled/default
@@ -150,5 +135,5 @@ curl -fs http://127.0.0.1:8000/health && echo
 ../venv/bin/python -m scripts.import_demo_runs
 
 IP="$(curl -fs https://api.ipify.org || echo '<your server IP>')"
-printf '\n\033[1mDone.\033[0m Open http://%s in a browser and sign in with the username and password you chose.\n' "$IP"
+printf '\n\033[1mDone.\033[0m Open http://%s in a browser.\n' "$IP"
 echo "If the page does not load, open port 80 in the cloud console (see docs/cloud-deploy.md)."

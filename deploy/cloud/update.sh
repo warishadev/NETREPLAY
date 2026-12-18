@@ -19,6 +19,19 @@ VITE_API_URL=/api npm run build
 sudo rm -rf /var/www/netreplay/*
 sudo cp -r dist/. /var/www/netreplay/
 
+echo "== Web server settings"
+SITE=/etc/nginx/sites-available/netreplay
+if ! sudo grep -q "X-NetReplay-Public" "$SITE"; then
+  # One-time switch from the password-protected version to the public one.
+  sudo cp "$ROOT/deploy/cloud/nginx-netreplay.conf" "$SITE"
+  sudo rm -f /etc/nginx/netreplay.htpasswd
+  echo "Switched the site to public mode."
+  if [ -d /etc/letsencrypt/live ]; then
+    echo "HTTPS was set up before: run  bash deploy/cloud/enable-https.sh <your domain>  again."
+  fi
+fi
+sudo nginx -t && sudo systemctl reload nginx
+
 echo "== Restarting"
 sudo systemctl restart netreplay
 sleep 2

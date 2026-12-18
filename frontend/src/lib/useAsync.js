@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 
-// Run an async loader when `deps` change; returns { data, error, loading }.
+// Run an async loader when `deps` change; returns { data, error, loading, reload }.
 export function useAsync(loader, deps) {
   const [state, setState] = useState({ data: null, error: null, loading: true });
+  const [tick, setTick] = useState(0);
 
   useEffect(() => {
     let alive = true;
@@ -14,7 +15,7 @@ export function useAsync(loader, deps) {
       alive = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, deps);
+  }, [...deps, tick]);
 
-  return state;
+  return { ...state, reload: () => setTick((n) => n + 1) };
 }

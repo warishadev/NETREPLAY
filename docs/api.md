@@ -60,3 +60,25 @@ Runs then use a simulated network: no root needed, same timing and output shape.
 | `python -m scripts.process_run <run folder> [--scenario F] [--topology F]` | Process a run made by hand with `simulation/runner.py` and print outcome + insights |
 | `python -m scripts.reprocess_runs [ids]` | Recompute summary/outcome/insights for saved runs after rule changes |
 | `sh scripts/install_sudoers.sh` | One-time: let the backend start the runner and `mn -c` without a password |
+
+## Public server mode
+
+When the backend is reached through the public server's nginx
+(`deploy/cloud/nginx-netreplay.conf`), every request carries `X-NetReplay-Public: 1`, and
+the app sends `X-Visitor-Id` (a random id kept in the browser; download links pass it as
+`?visitor=`). Rules (`backend/app/core/access.py`):
+
+| | Demo items (`owner` empty) | Your items | Other visitors' items |
+|---|---|---|---|
+| See, run, compare, export | yes | yes | no (404) |
+| Edit or delete | no (403) | yes | no (404) |
+
+- Topologies and scenarios include `"read_only": true` for items you can't change.
+- Creating needs a visitor id (400 without one). New items, and runs you start (also on demo
+  scenarios), belong to you.
+- Deleting your own topology also deletes its scenarios and their runs; deleting your own
+  scenario deletes its runs.
+- `GET /health` includes `"public": true` in this mode.
+
+Without that header (the VM, or scripts run on the server) everything works as before:
+full access, `read_only` is always `false`, and anything created is a demo item.

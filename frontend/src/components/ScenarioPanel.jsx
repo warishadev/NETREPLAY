@@ -31,7 +31,9 @@ export default function ScenarioPanel({ scenarios, selectedId, onSelect, onRun, 
         <select value={selectedId ?? ""} onChange={(e) => onSelect(Number(e.target.value) || null)}>
           <option value="">Choose a scenario…</option>
           {scenarios.map((s) => (
-            <option key={s.id} value={s.id}>{s.name} ({s.scenario_json.type.replace("_", " ")})</option>
+            <option key={s.id} value={s.id}>
+              {s.name} ({s.scenario_json.type.replace("_", " ")}){!isMock && !s.read_only && scenarios.some((x) => x.read_only) ? ", yours" : ""}
+            </option>
           ))}
         </select>
       </label>
