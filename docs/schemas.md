@@ -1,7 +1,7 @@
-# NETREPLAY JSON contracts — schema v1 (DRAFT for review)
+# NETREPLAY JSON contracts — schema v1
 
-Status: **FROZEN v1** — agreed by A, B and C. Changes go through B and are announced to all three.
-After the freeze, changes go through B and are announced to all three.
+Status: **frozen at v1**. The simulation, backend and frontend all read and write these
+three formats; any change would be a new version (v1.1), so existing files keep working.
 
 | Contract | JSON Schema | Pydantic model | Sample |
 |---|---|---|---|
@@ -36,12 +36,9 @@ the Pydantic models and run in the backend.
 - Node `type`: `host` (exactly 1 interface, optional `default_gateway`), `switch` (no interfaces), `router` (1–8 interfaces, static `routes`).
 - Link: `node_a`, `intf_a`, `node_b`, `intf_b`, optional `bandwidth_mbps` (0–1000], `delay_ms` [0–1000], `loss_pct` [0–100] → applied with TCLink.
 - **Switch ends leave the interface out**; Mininet names switch ports itself.
-- Checked now: unique ids/IPs, link ends exist, every host/router interface is on exactly one link, router–router links share a subnet, gateways and next hops are on a directly connected subnet.
-- Checked in week 4 (stubs in `app/services/validation.py`): connected graph, no switch-only cycles, end-to-end forward and return paths.
-
-**For A:** interface names and IPs in the JSON are authoritative — pass them as
-`intfName1/intfName2` and set IPs explicitly rather than relying on Mininet's
-link order. Routers need `net.ipv4.ip_forward=1`.
+- Checked: unique ids/IPs, link ends exist, every host/router interface is on exactly one link, router–router links share a subnet, gateways and next hops are on a directly connected subnet; connected graph, no switch-only cycles, end-to-end forward and return paths (`app/services/validation.py`).
+- Interface names and IPs in the JSON are authoritative: the builder passes them as
+  `intfName1/intfName2` and sets IPs explicitly. Routers run with `net.ipv4.ip_forward=1`.
 
 ## Scenario
 
@@ -81,9 +78,9 @@ router), `recovery_detected`, `congestion_start` / `congestion_end` (reserved fo
 **Metric rows** (same as the `metrics` table):
 - `kind: "ping"` — one per probe (every 0.2 s). `latency_ms` = RTT or `null` if lost; `packet_loss_pct` is 0 or 100.
 - `kind: "interval"` — one per 1 s interval **ending at `t`**: iperf3 `throughput_mbps`, loss % of that second's pings, mean RTT of received pings.
-- **For C:** the three charts use the `interval` rows; the `ping` rows give a fine-grained latency line if wanted.
+- The app's charts use the `interval` rows; `GET /runs/{id}/metrics?kind=interval|ping` returns either kind.
 
-**Recovery definitions** (from the plan):
+**Recovery definitions:**
 - `recovery_time_s = recovery_detected − link_down`; recovery = first successful ping after the failure, followed by 2 s without loss, timestamped at that first ping.
 - Baseline throughput = mean of the intervals after the 2 s warm-up up to `link_down`.
 - `throughput_recovery_time_s` = start of the first two consecutive intervals at ≥80% of baseline, minus `link_down`.
@@ -95,8 +92,8 @@ The model enforces that explanations agree with measurements:
 - `not_recovered` must have no recovery event, no `recovery` insight, `recovery_time_s = null`.
 - `incomplete` may only carry `incomplete` insights (neutral message).
 
-**Who fills what:** A's runner → `events`, `metrics` (ping rows at least), `raw`, `status`.
-B's processor → interval rows, `summary`, `outcome`, `insights`. C reads everything.
+**Who fills what:** the runner (`simulation/`) → `events`, ping `metrics`, `raw`, `status`.
+The processor (`backend/app/services/processor.py`) → interval rows, `summary`, `outcome`, `insights`.
 
 ## In the database
 
@@ -104,20 +101,14 @@ B's processor → interval rows, `summary`, `outcome`, `insights`. C reads every
 - `runs.raw_ping`, `runs.raw_iperf` — new text columns (v1).
 - `metrics.kind` — new column (v1). DB columns `latency`/`throughput`/`packet_loss` are in ms / Mbit/s / %.
 
-## Review decisions (v1)
+## Design decisions (v1)
 
-1. **Minimum time before the failure: 8 s** (was 5). The plan's baseline ignores a 2 s
-   warm-up and averages up to `link_down` ("about 8 s" with the failure at 10 s). With 5 s,
-   the baseline would be only 3 one-second iperf intervals, so one noisy second shifts the
-   80% recovery threshold a lot. 8 s keeps at least 6 intervals. Default stays 10 s.
-2. **Route switch timing: each router gets its own `route_switch` event, stamped with the
-   real time its route was installed** (r1 first, then r2; a few ms apart is expected).
-   Don't round them to the same value; the processor uses the first one for
-   `route_switch_delay_s` and the replay shows both. No schema change.
-3. **Metrics stay one list in the file and the DB.** The API will offer
-   `GET /runs/{id}/metrics?kind=interval|ping`, so C can ask for just the chart rows.
-   Until the API exists, C filters the sample: `metrics.filter(m => m.kind === "interval")`.
-   No schema change.
-4. **Congestion:** event types `congestion_start` / `congestion_end` are reserved in results v1
-   now, so the results format never has to change. The `congestion` scenario type will be added
-   as v1.1 only if the stretch goal starts; adding a new type doesn't break existing files.
+1. **The failure must be at 8 s or later** (default 10 s), so the baseline (after a 2 s
+   warm-up) has at least 6 one-second intervals; with fewer, one noisy second moves the 80%
+   throughput-recovery threshold a lot.
+2. **Each router gets its own `route_switch` event**, stamped when its route was installed
+   (r1 first, then r2, a few ms apart). `route_switch_delay_s` uses the first one; the replay
+   shows both.
+3. **Metrics are one list** in the file and the database, told apart by `kind`.
+4. **`congestion_start` / `congestion_end` are reserved** event types, so a congestion
+   scenario could be added later (v1.1) without changing the results format.

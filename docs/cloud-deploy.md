@@ -26,9 +26,6 @@ about $9.56 a month for the VM, roughly $13–16 with disk and IP, so the credit
 6–7 months. The setup script adds swap memory so 1 GB is enough. (Oracle Cloud's Always
 Free server also works; see the end.)
 
-The read-only showcase on Vercel (netreplay.vercel.app, sample data) is separate and
-stays as it is.
-
 | Step | Where | Time |
 |---|---|---|
 | 1. Activate Azure for Students | browser | 10 min |
