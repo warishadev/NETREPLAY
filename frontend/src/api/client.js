@@ -112,6 +112,13 @@ export async function getRun(id) {
   return MOCK.runs.find((r) => r.run_id === Number(id)) ?? notFound("Run", id);
 }
 
+// The 1 s chart rows of a run (for small previews).
+export async function getRunIntervals(id) {
+  if (!USE_MOCK) return get(`/runs/${id}/metrics?kind=interval`);
+  const run = await getRun(id);
+  return run.metrics.filter((m) => m.kind === "interval");
+}
+
 // Start a run; resolves to {run_id, status}. 409 = another run in progress.
 export async function startRun(scenarioId) {
   if (USE_MOCK) throw new Error("This needs the backend, which runs Mininet on the project VM. This version shows sample data only.");

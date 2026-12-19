@@ -93,7 +93,7 @@ export default function TopologyDetailPage() {
             ? <>Delete <b>{t.name}</b> with all its scenarios and runs? This can't be undone.</>
             : <>Delete the scenario <b>{selectedRow?.name}</b> and its runs? This can't be undone.</>}
           <div className="confirm-actions">
-            <button className="danger" disabled={deleting} onClick={handleDelete}>{deleting ? "Deleting…" : "Yes, delete"}</button>
+            <button className="danger-button" disabled={deleting} onClick={handleDelete}>{deleting ? "Deleting…" : "Yes, delete"}</button>
             <button className="secondary" disabled={deleting} onClick={() => { setConfirm(null); setDeleteError(null); }}>Cancel</button>
           </div>
           {deleteError && <div className="error-box">{deleteError}</div>}
