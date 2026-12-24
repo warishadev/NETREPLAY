@@ -1,9 +1,8 @@
-# NETREPLAY: full version on a free cloud server
+# NETREPLAY: Cloud Deployment and Maintenance Guide
 
 This puts the whole app online, exactly as it runs on the VM: real Mininet runs, the
 editors, results, replay and Compare, at **https://netreplay.me**. It's public: anyone can
 use every feature without signing in.
-
 - **Demos are shared and read-only:** the demo topologies, their scenarios and the recorded
   runs are visible to everyone and can't be edited or deleted.
 - **Your own work is private to your browser:** topologies, scenarios and runs a visitor
